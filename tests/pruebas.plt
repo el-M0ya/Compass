@@ -162,3 +162,30 @@ test(ca09_diseno_comunicacion_visual) :-
         diseno_comunicacion_visual).
 
 :- end_tests(referencia).
+
+
+% -----------------------------------------------------------------------------
+% explicacion.pl : CA-05, CA-08, CA-10  (design.md §11, grupo «explicacion»)
+% -----------------------------------------------------------------------------
+:- begin_tests(explicacion).
+
+% CA-05: por qué no Computación -> falta(tecnologia,sin_respuesta) y
+%        falta(abstraccion,respondio(2)).
+test(ca05_por_que_no_computacion,
+     true(M == [falta(tecnologia,sin_respuesta),
+                falta(abstraccion,respondio(2))])) :-
+    por_que_no([logica-5,abstraccion-2], computacion, M).
+
+% CA-08: nivel ciclo_corto y consulta por Medicina -> motivo otro_nivel(ipu).
+test(ca08_por_que_no_nivel_otro_nivel,
+     true(M == [otro_nivel(ipu)])) :-
+    por_que_no_nivel(ciclo_corto,
+                     [empatia-5,trato_personas-5,salud-5],
+                     medicina,
+                     M).
+
+% CA-10: rasgo de veto sin responder -> la carrera NO se descarta (RF-15).
+test(ca10_veto_sin_responder_no_descarta, true) :-
+    \+ descartada([empatia-5,trato_personas-5,salud-5], medicina, _).
+
+:- end_tests(explicacion).
