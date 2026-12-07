@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "idioma": "es",
+  "descripcion": "Catálogo de textos y opciones del cuestionario de Brújula. Los identificadores de rasgos deben coincidir con rasgo/3; las opciones de expectativas con expectativa_valida/1.",
+  "configuracion": {
+    "escala": {
+      "minimo": 1,
+      "maximo": 5,
+      "etiquetas_extremos": {
+        "1": "Nada",
+        "5": "Mucho"
+      },
+      "opcion_no_se": {
+        "id": "no_se",
+        "nombre": "No sé",
+        "valor": null,
+        "incluir_en_perfil": false
+      }
+    },
+    "expectativas": {
+      "pregunta": "¿Qué te gustaría encontrar en tu futura profesión?",
+      "seleccion_minima": 0,
+      "seleccion_maxima": 2,
+      "opciones": [
+        {
+          "id": "investigar",
+          "nombre": "Investigar"
+        },
+        {
+          "id": "crear",
+          "nombre": "Crear"
+        },
+        {
+          "id": "ayudar",
+          "nombre": "Ayudar"
+        },
+        {
+          "id": "mejorar_organizaciones",
+          "nombre": "Mejorar organizaciones"
+        }
+      ]
+    }
+  },
+  "fases": {
+    "fase1": {
+      "titulo": "Explora tus intereses",
+      "descripcion": "Responde las preguntas de interés. Prolog utiliza interes_area/2 para calcular las áreas candidatas.",
+      "seleccion_rasgos": {
+        "tipo": "interes"
+      }
+    },
+    "fase2": {
+      "titulo": "Conoce mejor tus afinidades",
+      "descripcion": "La selección de rasgos concretos debe venir del backend según las carreras candidatas, el nivel y, cuando corresponda, la subfamilia.",
+      "rasgos": {
+        "origen": "backend",
+        "ids": []
+      },
+      "opcion_no_se": true
+    }
+  },
+  "rasgos": [
+    {
+      "id": "logica",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan bien resuelves problemas que exigen razonar paso a paso?"
+    },
+    {
+      "id": "abstraccion",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan cómodo te sientes trabajando con ideas abstractas, sin ejemplos concretos?"
+    },
+    {
+      "id": "organizacion",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan bien organizas tu tiempo, tus tareas y a otras personas?"
+    },
+    {
+      "id": "resolucion_problemas",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan bien encuentras soluciones prácticas cuando algo no funciona?"
+    },
+    {
+      "id": "empatia",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan fácil te resulta entender cómo se sienten otras personas?"
+    },
+    {
+      "id": "trato_personas",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan a gusto te sientes tratando con personas durante todo el día?"
+    },
+    {
+      "id": "expresion",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan bien te expresas, hablando o escribiendo, para explicar o convencer?"
+    },
+    {
+      "id": "lectura_critica",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan bien analizas un texto para descubrir sus argumentos y sus fallas?"
+    },
+    {
+      "id": "creatividad",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan seguido se te ocurren ideas originales?"
+    },
+    {
+      "id": "sentido_visual",
+      "tipo": "aptitud",
+      "pregunta": "¿Qué tan bien percibes el equilibrio, el color y la forma de lo que ves?"
+    },
+    {
+      "id": "tecnologia",
+      "tipo": "interes",
+      "pregunta": "¿Cuánto te interesan las computadoras, las aplicaciones y la tecnología?"
+    },
+    {
+      "id": "teoria_matematica",
+      "tipo": "interes",
+      "pregunta": "¿Cuánto te interesa la matemática por sí misma, más allá de sus usos?"
+    },
+    {
+      "id": "gestion",
+      "tipo": "interes",
+      "pregunta": "¿Cuánto te interesa cómo funcionan y se mejoran las empresas y los procesos?"
+    },
+    {
+      "id": "salud",
+      "tipo": "interes",
+      "pregunta": "¿Cuánto te interesan la salud y el funcionamiento del cuerpo humano?"
+    },
+    {
+      "id": "conducta",
+      "tipo": "interes",
+      "pregunta": "¿Cuánto te interesa entender por qué las personas piensan y actúan como lo hacen?"
+    },
+    {
+      "id": "sociedad",
+      "tipo": "interes",
+      "pregunta": "¿Cuánto te interesan la sociedad, las leyes y la forma en que se organiza la convivencia?"
+    },
+    {
+      "id": "espacios",
+      "tipo": "interes",
+      "pregunta": "¿Cuánto te interesa diseñar y construir espacios, edificios y ciudades?"
+    },
+    {
+      "id": "comunicacion_visual",
+      "tipo": "interes",
+      "pregunta": "¿Cuánto te interesa comunicar ideas con imágenes, color y diseño gráfico?"
+    },
+    {
+      "id": "programar",
+      "tipo": "rechazo",
+      "pregunta": "¿Te gustaría pasar buena parte del tiempo programando?"
+    },
+    {
+      "id": "entornos_clinicos",
+      "tipo": "rechazo",
+      "pregunta": "¿Te sentirías bien trabajando a diario en hospitales y consultorios?"
+    },
+    {
+      "id": "lectura_extensa",
+      "tipo": "rechazo",
+      "pregunta": "¿Te gusta leer textos largos y densos?"
+    }
+  ],
+  "areas": [
+    {
+      "id": "ingenieria",
+      "nombre": "Ingeniería",
+      "fase1": {
+        "modo": "puntuacion"
+      },
+      "fase2": {
+        "modo": "rasgos_dinamicos"
+      }
+    },
+    {
+      "id": "informatica_datos",
+      "nombre": "Informática y Datos",
+      "fase1": {
+        "modo": "puntuacion"
+      },
+      "fase2": {
+        "modo": "rasgos_dinamicos"
+      }
+    },
+    {
+      "id": "exactas_tierra",
+      "nombre": "Ciencias Exactas y de la Tierra",
+      "fase1": {
+        "modo": "puntuacion"
+      },
+      "fase2": {
+        "modo": "rasgos_dinamicos"
+      }
+    },
+    {
+      "id": "vida_agropecuarias",
+      "nombre": "Ciencias de la Vida y Agropecuarias",
+      "fase1": {
+        "modo": "seleccion_directa",
+        "motivo": "No tiene interes_area/2 definido en areas.pl."
+      },
+      "fase2": {
+        "modo": "pendiente_definicion",
+        "motivo": "Las especificaciones contemplan un cuestionario propio, pero el código actual no define sus rasgos ni su selección."
+      }
+    },
+    {
+      "id": "salud_deporte",
+      "nombre": "Salud y Deporte",
+      "fase1": {
+        "modo": "puntuacion"
+      },
+      "fase2": {
+        "modo": "selector_y_rasgos_dinamicos",
+        "selector": {
+          "tipo": "subfamilia",
+          "pregunta": "¿Qué rama de Salud y Deporte te interesa más?",
+          "opciones": [
+            {
+              "id": "cuidados_clinicos",
+              "nombre": "Cuidados clínicos"
+            },
+            {
+              "id": "laboratorio_diagnostico",
+              "nombre": "Laboratorio y diagnóstico"
+            },
+            {
+              "id": "rehabilitacion_apoyo",
+              "nombre": "Rehabilitación y apoyo funcional"
+            },
+            {
+              "id": "salud_publica_nutricion",
+              "nombre": "Salud pública, nutrición y farmacia"
+            },
+            {
+              "id": "tecnologia_medica",
+              "nombre": "Tecnología médica"
+            },
+            {
+              "id": "deporte",
+              "nombre": "Deporte"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sociales_humanidades",
+      "nombre": "Ciencias Sociales y Humanidades",
+      "fase1": {
+        "modo": "puntuacion"
+      },
+      "fase2": {
+        "modo": "rasgos_dinamicos"
+      }
+    },
+    {
+      "id": "economia_gestion",
+      "nombre": "Economía y Gestión",
+      "fase1": {
+        "modo": "puntuacion"
+      },
+      "fase2": {
+        "modo": "listado_carreras"
+      }
+    },
+    {
+      "id": "arquitectura_diseno",
+      "nombre": "Arquitectura y Diseño",
+      "fase1": {
+        "modo": "puntuacion"
+      },
+      "fase2": {
+        "modo": "listado_carreras"
+      }
+    },
+    {
+      "id": "educacion",
+      "nombre": "Educación",
+      "fase1": {
+        "modo": "seleccion_directa",
+        "motivo": "No tiene interes_area/2 definido en areas.pl."
+      },
+      "fase2": {
+        "modo": "selector_subgrupo",
+        "selector": {
+          "tipo": "subgrupo_educacion",
+          "pregunta": "¿Qué grupo de carreras de Educación te interesa más?",
+          "opciones": [
+            {
+              "id": "ciencias_tecnologia",
+              "nombre": "Ciencias y tecnología"
+            },
+            {
+              "id": "humanidades_artes",
+              "nombre": "Humanidades y artes"
+            },
+            {
+              "id": "tecnico_profesional",
+              "nombre": "Técnico-profesional"
+            },
+            {
+              "id": "infancia_necesidades_educativas",
+              "nombre": "Infancia y necesidades educativas"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
