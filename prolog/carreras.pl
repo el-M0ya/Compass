@@ -44,7 +44,8 @@
                  area/2,
                  area_secundaria/2,
                  subfamilia/2,
-                 deriva_de/2.
+                 deriva_de/2,
+                 subgrupo_educacion/2.
 
 %! carrera(?Id) is nondet.
 %  Catálogo maestro: una solución por cada una de las 115 carreras.
@@ -771,3 +772,42 @@ area(educ_logopedia, educacion).     deriva_de(educ_logopedia, logofonoaudiologi
 carrera(educ_pedagogia_psicologia).
 nivel_estudio(educ_pedagogia_psicologia, ipu). ces(educ_pedagogia_psicologia, ucpejv).
 area(educ_pedagogia_psicologia, educacion).    deriva_de(educ_pedagogia_psicologia, psicologia).
+
+
+% =============================================================================
+% SUBGRUPOS DE EDUCACIÓN (23 carreras, según División por Áreas §9)
+% =============================================================================
+%! subgrupo_educacion(?Carrera, ?Subgrupo) is nondet.
+%  Subgrupo al que pertenece cada carrera de Educación (9.1–9.4).
+%  Se usa para filtrar las carreras de Educación tras la selección del subgrupo.
+
+% 9.1 Ciencias y tecnología (6)
+subgrupo_educacion(educ_matematica,         ciencias_tecnologia).
+subgrupo_educacion(educ_fisica,             ciencias_tecnologia).
+subgrupo_educacion(educ_quimica,            ciencias_tecnologia).
+subgrupo_educacion(educ_biologia,           ciencias_tecnologia).
+subgrupo_educacion(educ_geografia,          ciencias_tecnologia).
+subgrupo_educacion(educ_informatica,        ciencias_tecnologia).
+
+% 9.2 Humanidades y artes (5)
+subgrupo_educacion(educ_espanol_literatura, humanidades_artes).
+subgrupo_educacion(educ_marxismo_historia,  humanidades_artes).
+subgrupo_educacion(educ_lenguas_extranjeras, humanidades_artes).
+subgrupo_educacion(educ_artistica,          humanidades_artes).
+subgrupo_educacion(educ_economia,           humanidades_artes).
+
+% 9.3 Técnico-profesional (7)
+subgrupo_educacion(educ_laboral,            tecnico_profesional).
+subgrupo_educacion(educ_agropecuaria,       tecnico_profesional).
+subgrupo_educacion(educ_mecanizacion,       tecnico_profesional).
+subgrupo_educacion(educ_mecanica,           tecnico_profesional).
+subgrupo_educacion(educ_construccion,       tecnico_profesional).
+subgrupo_educacion(educ_electrica,          tecnico_profesional).
+subgrupo_educacion(educ_quimica_industrial, tecnico_profesional).
+
+% 9.4 Infancia y necesidades educativas (5)
+subgrupo_educacion(educ_primaria,           infancia_necesidades_educativas).
+subgrupo_educacion(educ_preescolar,         infancia_necesidades_educativas).
+subgrupo_educacion(educ_especial,           infancia_necesidades_educativas).
+subgrupo_educacion(educ_logopedia,          infancia_necesidades_educativas).
+subgrupo_educacion(educ_pedagogia_psicologia, infancia_necesidades_educativas).

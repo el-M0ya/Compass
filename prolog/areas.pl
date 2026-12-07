@@ -5,8 +5,8 @@
 % estudio, calcula las 2 mejores áreas por puntuación y sabe cuáles áreas no
 % tienen carreras de ese nivel (se marcan no disponibles).
 %
-% Depende de: prolog/carreras.pl    (carrera/1, nivel_estudio/2, area/2)
-%             prolog/conocimiento.pl (valor/3, para leer el perfil del usuario)
+% Depende de: prolog/carreras.pl        (carrera/1, nivel_estudio/2, area/2)
+%             prolog/inferencia.pl      (valor/3, para leer el perfil del usuario)
 %
 % Reglas (design.md §4):
 %   - Cada área tiene rasgos de interés (interes_area/2).
@@ -92,3 +92,28 @@ primeros(_, [], []) :- !.
 primeros(N, [X|Xs], [X|Ys]) :-
     N1 is N - 1,
     primeros(N1, Xs, Ys).
+
+% -----------------------------------------------------------------------------
+% 5. RASGOS NECESARIOS PARA LA SEGUNDA FASE
+% -----------------------------------------------------------------------------
+
+%! rasgos_necesarios(+Area, +Perfil, -RasgosFaltantes) is det.
+%  Devuelve los rasgos que faltan por responder para determinar la afinidad de
+%  las carreras del área: rasgos de interés del área (interes_area/2) más los
+%  rasgos de estilo y veto de cada carrera candidata (área principal o
+%  secundaria), excluyendo los que el usuario ya respondió (valor/3).
+%  El nivel ya se aplicó al seleccionar el área en la fase 1.
+rasgos_necesarios(Area, Perfil, Faltantes) :-
+    findall(R, (
+        (   interes_area(Area, Rs), member(R, Rs)
+        ;   carrera(C),
+            (   area(C, Area)
+            ;   area_secundaria(C, Area)
+            ),
+            (   perfil(C, E, _), estilo_de(E, Rs2), member(R, Rs2)
+            ;   veto_de(C, R)
+            )
+        ),
+        \+ valor(Perfil, R, _)
+    ), Todos),
+    list_to_set(Todos, Faltantes).
