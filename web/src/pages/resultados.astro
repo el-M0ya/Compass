@@ -1,0 +1,984 @@
+---
+// Brújula — Resultados y Explicaciones
+// Reproduce el diseño de Google Stitch (pantalla: "Brújula — Resultados y Explicaciones")
+// Astro + Tailwind vía CDN + JavaScript nativo
+// Consume POST /api/recomendar, /api/por-que-no, /api/afines
+// Estado en sessionStorage con try/catch (conforme Agents.md §6)
+---
+
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resultados de orientación — Brújula</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              primary: '#2563EB',
+              'on-primary': '#FFFFFF',
+              'primary-dark': '#173B70',
+              'on-primary-dark': '#FFFFFF',
+              'primary-light': '#EFF6FF',
+              'on-primary-light': '#173B70',
+              surface: '#F8FAFC',
+              'on-surface': '#172033',
+              'surface-card': '#FFFFFF',
+              'on-surface-card': '#172033',
+              'surface-muted': '#F1F5F9',
+              'on-surface-muted': '#475569',
+              'text-secondary': '#64748B',
+              border: '#E2E8F0',
+              'border-strong': '#CBD5E1',
+              success: '#16A34A',
+              'on-success': '#002109',
+              'success-container': '#DCFCE7',
+              'on-success-container': '#005320',
+              error: '#DC2626',
+              'on-error': '#FFFFFF',
+              'error-container': '#FEE2E2',
+              'on-error-container': '#93000B',
+              warning: '#D97706',
+              'on-warning': '#2F1500',
+              'warning-container': '#FEF3C7',
+              'on-warning-container': '#6E3900',
+            },
+            borderRadius: {
+              sm: '6px',
+              DEFAULT: '8px',
+              md: '12px',
+              lg: '16px',
+              xl: '20px',
+              full: '9999px',
+            },
+            spacing: {
+              'gutter-xs': '4px',
+              'gutter-sm': '8px',
+              'gutter-md': '16px',
+              'gutter-lg': '24px',
+              'gutter-xl': '32px',
+              section: '64px',
+              'page-margin': '24px',
+            },
+            fontFamily: {
+              display: ['"Manrope"', 'sans-serif'],
+              headline: ['"Manrope"', 'sans-serif'],
+              title: ['"Manrope"', 'sans-serif'],
+              body: ['"Inter"', 'sans-serif'],
+              label: ['"Inter"', 'sans-serif'],
+            },
+            fontSize: {
+              'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.02em', fontWeight: '700' }],
+              'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '700' }],
+              'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.015em', fontWeight: '700' }],
+              'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.01em', fontWeight: '700' }],
+              'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '-0.005em', fontWeight: '600' }],
+              'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+              'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+              'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+              'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.01em', fontWeight: '500' }],
+              'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+            },
+            transitionDuration: {
+              'state-change': '150ms',
+              'surface-enter': '220ms',
+              'surface-exit': '150ms',
+            },
+            transitionDelay: {
+              'state-change': '0ms',
+              'surface-enter': '0ms',
+              'surface-exit': '0ms',
+            },
+            transitionTimingFunction: {
+              'state-change': 'ease-out',
+              'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+              'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+            },
+          },
+        },
+      };
+      if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+      rel="stylesheet"
+    />
+    <style>
+      .material-symbols-outlined {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-surface text-on-surface font-body antialiased">
+    <div class="min-h-screen flex flex-col">
+      <!-- Encabezado consistente -->
+      <header class="sticky top-0 z-30 border-b border-border bg-surface-card">
+        <div class="mx-auto flex max-w-[1120px] items-center justify-between px-4 py-4 sm:px-6">
+          <a
+            href="/"
+            class="inline-flex items-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded"
+          >
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 28 28"
+              fill="none"
+              aria-hidden="true"
+              class="shrink-0"
+            >
+              <circle cx="14" cy="14" r="12.5" stroke="#173B70" stroke-width="1.75"></circle>
+              <path
+                d="M14 4.5V7M14 21V23.5M4.5 14H7M21 14H23.5"
+                stroke="#64748B"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              ></path>
+              <polygon points="14,7.5 16.5,14 14,12.5 11.5,14" fill="#2563EB"></polygon>
+              <polygon points="14,20.5 16.5,14 14,15.5 11.5,14" fill="#173B70"></polygon>
+              <circle cx="14" cy="14" r="1.25" fill="#FFFFFF"></circle>
+            </svg>
+            <span class="font-headline text-headline-sm text-primary-dark">Brújula</span>
+          </a>
+          <div class="flex items-center gap-4">
+            <a
+              href="/cuestionario"
+              class="font-label text-label-md text-text-secondary transition-colors duration-state-change hover:text-primary-dark rounded px-2 py-1"
+            >
+              Revisar respuestas
+            </a>
+            <a
+              href="/"
+              class="inline-flex items-center gap-1.5 font-label text-label-md text-primary-dark transition-colors duration-state-change hover:text-primary rounded px-2 py-1"
+            >
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true"
+                >restart_alt</span
+              >
+              <span>Reiniciar</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <!-- Indicador de progreso (Etapa 4 activa) -->
+      <section
+        aria-label="Progreso del proceso"
+        class="border-b border-border bg-surface-card"
+      >
+        <div class="mx-auto max-w-[1120px] px-4 py-4 sm:px-6">
+          <ol class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            <li class="flex items-center gap-2.5">
+              <span
+                class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-container font-label text-label-sm text-on-success-container"
+              >
+                <span
+                  class="material-symbols-outlined text-body-sm"
+                  aria-hidden="true"
+                  >check</span
+                >
+              </span>
+              <span class="font-label text-label-md text-on-surface">1. Selección del nivel</span>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <span
+                class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-container font-label text-label-sm text-on-success-container"
+              >
+                <span
+                  class="material-symbols-outlined text-body-sm"
+                  aria-hidden="true"
+                  >check</span
+                >
+              </span>
+              <span class="font-label text-label-md text-on-surface"
+                >2. Exploración de áreas</span
+              >
+            </li>
+            <li class="flex items-center gap-2.5">
+              <span
+                class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-container font-label text-label-sm text-on-success-container"
+              >
+                <span
+                  class="material-symbols-outlined text-body-sm"
+                  aria-hidden="true"
+                  >check</span
+                >
+              </span>
+              <span class="font-label text-label-md text-on-surface"
+                >3. Cuestionario</span
+              >
+            </li>
+            <li class="flex items-center gap-2.5">
+              <span
+                class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary font-label text-label-sm text-on-primary"
+              >
+                4
+              </span>
+              <span class="font-label text-label-md text-primary-dark"
+                >4. Resultados</span
+              >
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <main class="flex-1 mx-auto w-full max-w-[1120px] px-4 py-10 sm:px-6 flex flex-col gap-12">
+        <!-- Encabezado de resultados -->
+        <section
+          class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-6"
+        >
+          <div class="flex flex-col gap-2 max-w-prose">
+            <div
+              class="inline-flex w-fit items-center gap-2 rounded-full bg-primary-light px-3.5 py-1 font-label text-label-md text-on-primary-light"
+            >
+              <span
+                class="material-symbols-outlined text-body-sm"
+                aria-hidden="true"
+                >school</span
+              >
+              <span id="resultado-nivel-texto">Resultados para: IPU</span>
+            </div>
+            <h1 class="font-headline text-headline-lg text-primary-dark">
+              Estas son tus afinidades.
+            </h1>
+            <p class="font-body text-body-md text-on-surface-muted">
+              A partir de tus respuestas, Brújula ha identificado las siguientes
+              carreras que podrían relacionarse con tus intereses y fortalezas.
+            </p>
+          </div>
+
+          <!-- Selector de vista (ranking / vacío) -->
+          <div
+            class="inline-flex rounded-md border border-border bg-surface-card p-1 gap-1 self-start"
+          >
+            <button
+              type="button"
+              data-view="ranking"
+              class="view-toggle rounded px-3 py-1.5 font-label text-label-sm bg-primary text-on-primary"
+            >
+              Con recomendaciones
+            </button>
+            <button
+              type="button"
+              data-view="empty"
+              class="view-toggle rounded px-3 py-1.5 font-label text-label-sm text-text-secondary hover:text-on-surface"
+            >
+              Sin recomendaciones
+            </button>
+          </div>
+        </section>
+
+        <!-- Estado con recomendaciones (máximo 3 carreras) -->
+        <section id="vista-ranking" class="flex flex-col gap-6">
+          <div
+            id="ranking-grid"
+            class="grid grid-cols-1 gap-6 lg:grid-cols-3 items-stretch"
+          ></div>
+
+          <!-- Mensaje de carga / error -->
+          <div id="ranking-cargando" class="text-center py-10 hidden">
+            <p class="font-body text-body-md text-text-secondary">
+              Cargando recomendaciones…
+            </p>
+          </div>
+          <div
+            id="ranking-error"
+            role="alert"
+            class="hidden items-start gap-3 rounded-md border border-border bg-error-container px-4 py-3 text-on-error-container"
+          >
+            <span
+              class="material-symbols-outlined text-title-md shrink-0 mt-0.5"
+              aria-hidden="true"
+              >error</span
+            >
+            <span id="ranking-error-texto" class="font-body text-body-sm flex-1"></span>
+          </div>
+        </section>
+
+        <!-- Estado vacío -->
+        <section
+          id="vista-vacio"
+          class="hidden rounded-lg border border-border bg-surface-card p-8 sm:p-12 text-center flex-col items-center gap-5"
+        >
+          <div
+            class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary"
+          >
+            <span
+              class="material-symbols-outlined text-headline-lg"
+              aria-hidden="true"
+              >explore_off</span
+            >
+          </div>
+          <div class="flex flex-col gap-2 max-w-prose">
+            <h2 class="font-headline text-headline-md text-primary-dark">
+              No encontramos una recomendación clara.
+            </h2>
+            <p class="font-body text-body-md text-on-surface-muted">
+              Tus respuestas no han permitido identificar carreras con suficiente
+              afinidad según los criterios del sistema. Esto no significa que no
+              tengas opciones: puedes explorar los motivos y conocer otras
+              posibilidades.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <a
+              href="#por-que-no"
+              class="inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-dark"
+            >
+              <span>Consultar por qué no</span>
+            </a>
+            <a
+              href="/cuestionario"
+              class="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface-card px-5 py-3 font-label text-label-lg text-primary-dark transition-colors duration-state-change hover:bg-surface-muted"
+            >
+              <span>Revisar mis respuestas</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Sección "¿Por qué no?" -->
+        <section
+          id="por-que-no"
+          class="rounded-lg border border-border bg-surface-card p-6 sm:p-8 shadow-sm flex flex-col gap-6"
+        >
+          <div class="flex flex-col gap-1.5 max-w-prose">
+            <h2 class="font-headline text-headline-md text-primary-dark">
+              ¿Tenías otra carrera en mente?
+            </h2>
+            <p class="font-body text-body-md text-text-secondary">
+              Descubre qué factores influyen para que una carrera no aparezca
+              entre tus recomendaciones.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
+            <div class="flex-1 flex flex-col gap-2">
+              <label
+                for="select-carrera-no"
+                class="font-label text-label-md text-on-surface"
+              >
+                Selecciona una carrera del catálogo
+              </label>
+              <select
+                id="select-carrera-no"
+                class="w-full rounded-md border border-border bg-surface px-4 py-3 font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <option value="">-- Seleccionar carrera --</option>
+              </select>
+            </div>
+            <button
+              id="btn-por-que-no"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface-card px-6 py-3 font-label text-label-lg text-primary-dark transition-colors duration-state-change hover:border-primary hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span
+                class="material-symbols-outlined text-body-lg"
+                aria-hidden="true"
+                >help_outline</span
+              >
+              <span>¿Por qué no esta carrera?</span>
+            </button>
+          </div>
+
+          <!-- Resultado de "¿Por qué no?" -->
+          <div
+            id="por-que-no-resultado"
+            class="hidden rounded-md border border-border bg-surface p-5 flex-col gap-3"
+          >
+            <div class="flex items-center gap-2">
+              <span
+                id="pqn-badge"
+                class="inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm"
+              ></span>
+            </div>
+            <p id="pqn-mensaje" class="font-body text-body-md text-on-surface"></p>
+          </div>
+        </section>
+
+        <!-- Sección "Explora también otros niveles" -->
+        <section
+          class="rounded-lg border border-border bg-surface-card p-6 sm:p-8 shadow-sm flex flex-col gap-5"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex flex-col gap-1.5 max-w-prose">
+              <h2 class="font-headline text-headline-md text-primary-dark">
+                Explora también otros niveles
+              </h2>
+              <p class="font-body text-body-md text-text-secondary">
+                Algunas carreras pueden tener una alternativa formativa afín en
+                otro nivel de estudio.
+              </p>
+            </div>
+            <button
+              id="btn-ver-afines"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface-card px-5 py-3 font-label text-label-lg text-primary-dark transition-colors duration-state-change hover:border-primary hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary shrink-0"
+            >
+              <span
+                class="material-symbols-outlined text-body-lg"
+                aria-hidden="true"
+                >alt_route</span
+              >
+              <span>Ver carreras afines</span>
+            </button>
+          </div>
+
+          <div
+            id="afines-lista"
+            class="hidden grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border"
+          ></div>
+        </section>
+      </main>
+
+      <!-- Footer discreto consistente -->
+      <footer class="border-t border-border bg-surface-card">
+        <div class="mx-auto flex max-w-[1120px] flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-6 sm:px-6">
+          <div class="flex items-center gap-2">
+            <span class="font-headline text-title-md text-primary-dark"
+              >Brújula</span
+            >
+            <span class="font-body text-body-sm text-text-secondary"
+              >· Sistema experto de orientación vocacional</span
+            >
+          </div>
+          <p class="font-body text-body-sm text-text-secondary">
+            Brújula orienta tu exploración; la decisión final siempre es tuya.
+          </p>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        const API_BASE_URL = 'http://localhost:8080';
+        const STORAGE_KEY = 'brujula_estado';
+
+        const API_ERROR_MESSAGES = {
+          fuera_de_rango: 'Uno de los valores ingresados está fuera de la escala permitida (1 a 5).',
+          no_numerico: 'Se detectó una respuesta con formato no válido.',
+          rasgo_desconocido: 'Uno de los rasgos enviados no es reconocido por el sistema.',
+          rasgo_repetido: 'Se detectó un rasgo duplicado en tu perfil.',
+          demasiadas_expectativas: 'Solo puedes seleccionar hasta dos expectativas.',
+          expectativa_desconocida: 'Una de las expectativas seleccionadas no es válida.'
+        };
+
+        const PQN_BADGE_BY_TIPO = {
+          vetada: { texto: 'Carrera vetada', clase: 'bg-error-container text-on-error-container' },
+          falta: { texto: 'Información insuficiente', clase: 'bg-warning-container text-on-warning-container' },
+          otro_nivel: { texto: 'Otro nivel de estudio', clase: 'bg-primary-light text-on-primary-light' }
+        };
+
+        // --- Lectura y escritura segura de sessionStorage ---
+        function readState() {
+          try {
+            const raw = sessionStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : {};
+          } catch (e) {
+            return {};
+          }
+        }
+
+        function writeState(patch) {
+          try {
+            const current = readState();
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+          } catch (e) {}
+        }
+
+        // --- Referencias DOM ---
+        const nivelTexto = document.getElementById('resultado-nivel-texto');
+        const rankingGrid = document.getElementById('ranking-grid');
+        const cargando = document.getElementById('ranking-cargando');
+        const errorBanner = document.getElementById('ranking-error');
+        const errorTexto = document.getElementById('ranking-error-texto');
+        const vistaRanking = document.getElementById('vista-ranking');
+        const vistaVacio = document.getElementById('vista-vacio');
+
+        // --- Restaurar nivel desde sessionStorage ---
+        const saved = readState();
+        if (saved && saved.nivel === 'ciclo_corto') {
+          nivelTexto.textContent = 'Resultados para: Ciclo Corto';
+        }
+
+        // --- Cargar resultados desde la API ---
+        async function cargarResultados() {
+          const estado = readState();
+          const nivel = estado.nivel || 'ipu';
+          const perfil = Array.isArray(estado.respuestas)
+            ? estado.respuestas
+            : Object.entries(estado.respuestas || {})
+                .filter(([, v]) => typeof v === 'number' && v >= 1 && v <= 5)
+                .map(([rasgo, valor]) => ({ rasgo, valor }));
+          const areas = estado.areaSeleccionada ? [estado.areaSeleccionada] : [];
+          const expectativas = Array.isArray(estado.expectativas) ? estado.expectativas : [];
+
+          cargando.classList.remove('hidden');
+          errorBanner.classList.add('hidden');
+
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/recomendar`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nivel, areas, perfil, expectativas })
+            });
+
+            if (res.status === 400) {
+              const err = await res.json();
+              const msg = API_ERROR_MESSAGES[err.error] || 'Verifica tus respuestas antes de continuar.';
+              mostrarError(msg);
+              return;
+            }
+
+            if (!res.ok) {
+              mostrarError('No se pudo obtener las recomendaciones. Intenta de nuevo.');
+              return;
+            }
+
+            const data = await res.json();
+            guardarResultadosEnStorage(data);
+            renderizarVista(data);
+          } catch (e) {
+            mostrarError('No se pudo conectar con el servidor de recomendaciones.');
+          } finally {
+            cargando.classList.add('hidden');
+          }
+        }
+
+        function mostrarError(msg) {
+          errorTexto.textContent = msg;
+          errorBanner.classList.remove('hidden');
+          errorBanner.classList.add('flex');
+        }
+
+        function guardarResultadosEnStorage(data) {
+          try {
+            sessionStorage.setItem('brujula_resultados', JSON.stringify(data));
+          } catch (e) {}
+        }
+
+        // --- Renderizado de la vista ---
+        function renderizarVista(data) {
+          if (data.vacio || !data.ranking || data.ranking.length === 0) {
+            vistaRanking.classList.add('hidden');
+            vistaVacio.classList.remove('hidden');
+            vistaVacio.classList.add('flex');
+            return;
+          }
+
+          vistaVacio.classList.add('hidden');
+          vistaVacio.classList.remove('flex');
+          vistaRanking.classList.remove('hidden');
+
+          const carreras = data.ranking.slice(0, 3);
+          rankingGrid.innerHTML = '';
+
+          carreras.forEach((c, idx) => {
+            const card = document.createElement('article');
+            card.className = 'h-full rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col justify-between gap-5';
+
+            const badgeAfinidad = document.createElement('span');
+            badgeAfinidad.className = c.afinidad === 'alta'
+              ? 'inline-flex items-center rounded-full bg-primary-light px-3 py-1 font-label text-label-sm text-on-primary-light'
+              : 'inline-flex items-center rounded-full border border-border-strong bg-surface-muted px-3 py-1 font-label text-label-sm text-on-surface-muted';
+            badgeAfinidad.textContent = c.afinidad === 'alta' ? 'Afinidad alta' : 'Afinidad media';
+
+            const badgeEmpate = c.empate
+              ? (() => {
+                  const b = document.createElement('span');
+                  b.className = 'inline-flex items-center rounded-full bg-warning-container px-3 py-1 font-label text-label-sm text-on-warning-container';
+                  b.textContent = 'Empate';
+                  return b;
+                })()
+              : null;
+
+            const nombre = document.createElement('h2');
+            nombre.className = 'font-headline text-headline-md text-primary-dark';
+            nombre.textContent = c.carrera;
+
+            const familiaParrafo = c.familia
+              ? (() => {
+                  const p = document.createElement('p');
+                  p.className = 'font-body text-body-sm text-text-secondary';
+                  p.textContent = 'Familia: ' + c.familia;
+                  return p;
+                })()
+              : null;
+
+            const lblEvidencias = document.createElement('p');
+            lblEvidencias.className = 'font-label text-label-md text-on-surface-muted';
+            lblEvidencias.textContent = 'Evidencias que respaldan esta recomendación:';
+
+            const contenedorEvidencias = document.createElement('div');
+            contenedorEvidencias.className = 'flex flex-wrap gap-2';
+
+            // Evidencias del perfil (rasgos con valor)
+            const rasgosConValor = (c.evidencias || [])
+              .filter((e) => e.tipo === 'falta' && e.estado && e.estado.startsWith('respondio('))
+              .map((e) => ({ rasgo: e.rasgo, valor: parseInt(e.estado.match(/\d+/), 10) || 0 }));
+
+            if (rasgosConValor.length === 0 && c.evidencias && c.evidencias.length > 0) {
+              // Fallback: mostrar todas las evidencias como pills genéricas
+              c.evidencias.forEach((e) => {
+                const pill = document.createElement('span');
+                pill.className = 'rounded-full border border-border bg-surface px-3 py-1 font-label text-label-sm text-on-surface';
+                pill.textContent = e.rasgo + (e.valor !== undefined ? ': ' + e.valor : '');
+                contenedorEvidencias.appendChild(pill);
+              });
+            } else {
+              rasgosConValor.forEach((e) => {
+                const pill = document.createElement('span');
+                pill.className = 'rounded-full border border-border bg-surface px-3 py-1 font-label text-label-sm text-on-surface';
+                pill.textContent = e.rasgo + ': ' + e.valor;
+                contenedorEvidencias.appendChild(pill);
+              });
+            }
+
+            // Aviso de veto sin responder
+            let avisoVeto = null;
+            if (c.avisos && c.avisos.some((a) => a.tipo === 'veto_sin_responder')) {
+              const rasgoVeto = c.avisos.find((a) => a.tipo === 'veto_sin_responder').rasgo;
+              avisoVeto = document.createElement('div');
+              avisoVeto.className = 'flex items-start gap-2.5 rounded-md border border-border bg-warning-container px-3.5 py-3 text-on-warning-container';
+              avisoVeto.setAttribute('role', 'alert');
+              avisoVeto.innerHTML = `
+                <span class="material-symbols-outlined text-title-md shrink-0 mt-0.5" aria-hidden="true">warning</span>
+                <span class="font-body text-body-sm">Hay un aspecto que no has evaluado (${rasgoVeto}). Esta recomendación se mantiene, pero falta información sobre uno de sus rasgos.</span>
+              `;
+            }
+
+            // Botón ¿Por qué esta carrera?
+            const btnPorQue = document.createElement('button');
+            btnPorQue.type = 'button';
+            btnPorQue.dataset.target = 'exp-' + idx;
+            btnPorQue.setAttribute('aria-expanded', 'false');
+            btnPorQue.className = 'toggle-exp inline-flex items-center justify-between w-full rounded px-3 py-2 font-label text-label-lg text-primary transition-colors duration-state-change hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+            btnPorQue.innerHTML = `
+              <span>¿Por qué esta carrera?</span>
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">expand_more</span>
+            `;
+
+            // Panel de explicación
+            const panel = document.createElement('div');
+            panel.id = 'exp-' + idx;
+            panel.className = 'hidden flex-col gap-3 rounded-md border border-border bg-surface p-4';
+
+            const lblEvidenciasPanel = document.createElement('span');
+            lblEvidenciasPanel.className = 'font-label text-label-sm text-primary-dark';
+            lblEvidenciasPanel.textContent = 'Evidencias del perfil';
+
+            const listaEvidencias = document.createElement('ul');
+            listaEvidencias.className = 'list-disc pl-4 font-body text-body-sm text-on-surface-muted flex flex-col gap-1';
+            const rasgosMostrar = rasgosConValor.length > 0 ? rasgosConValor : (c.evidencias || []);
+            rasgosMostrar.forEach((e) => {
+              const li = document.createElement('li');
+              li.textContent = e.rasgo + (e.valor !== undefined ? ' (valor asignado: ' + e.valor + ')' : '');
+              listaEvidencias.appendChild(li);
+            });
+
+            const detalles = document.createElement('details');
+            detalles.className = 'border-t border-border pt-2.5';
+            const summary = document.createElement('summary');
+            summary.className = 'cursor-pointer font-label text-label-md text-text-secondary hover:text-primary-dark';
+            summary.textContent = 'Ver razonamiento del sistema';
+            const listaRazonamiento = document.createElement('ul');
+            listaRazonamiento.className = 'mt-2 flex flex-col gap-1 font-body text-body-sm text-text-secondary';
+            const liRegla = document.createElement('li');
+            liRegla.textContent = 'Regla aplicada: afinidad_' + c.afinidad + '(' + c.carrera + ')';
+            const liVeto = document.createElement('li');
+            liVeto.textContent = c.avisos && c.avisos.some((a) => a.tipo === 'veto_sin_responder')
+              ? 'Rasgo de veto sin responder: se conserva recomendación con aviso.'
+              : 'Cumple rasgos requeridos sin vetos activos.';
+            listaRazonamiento.appendChild(liRegla);
+            listaRazonamiento.appendChild(liVeto);
+            detalles.appendChild(summary);
+            detalles.appendChild(listaRazonamiento);
+
+            panel.appendChild(lblEvidenciasPanel);
+            panel.appendChild(listaEvidencias);
+            panel.appendChild(detalles);
+
+            const footerCard = document.createElement('footer');
+            footerCard.className = 'pt-4 border-t border-border flex flex-col gap-3';
+            footerCard.appendChild(btnPorQue);
+            if (avisoVeto) footerCard.appendChild(avisoVeto);
+            footerCard.appendChild(panel);
+
+            const headerCard = document.createElement('header');
+            headerCard.className = 'flex flex-col gap-2';
+            const badgesDiv = document.createElement('div');
+            badgesDiv.className = 'flex flex-wrap items-center gap-2';
+            badgesDiv.appendChild(badgeAfinidad);
+            if (badgeEmpate) badgesDiv.appendChild(badgeEmpate);
+            headerCard.appendChild(badgesDiv);
+            headerCard.appendChild(nombre);
+            if (familiaParrafo) headerCard.appendChild(familiaParrafo);
+
+            const cuerpoCard = document.createElement('div');
+            cuerpoCard.className = 'flex flex-col gap-4';
+            cuerpoCard.appendChild(lblEvidencias);
+            cuerpoCard.appendChild(contenedorEvidencias);
+
+            const divPrincipal = document.createElement('div');
+            divPrincipal.className = 'flex flex-col gap-4';
+            divPrincipal.appendChild(headerCard);
+            divPrincipal.appendChild(cuerpoCard);
+
+            card.appendChild(divPrincipal);
+            card.appendChild(footerCard);
+
+            rankingGrid.appendChild(card);
+          });
+
+          // Inicializar toggles de explicación
+          document.querySelectorAll('.toggle-exp').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const target = document.getElementById(btn.dataset.target);
+              const isHidden = target.classList.contains('hidden');
+              target.classList.toggle('hidden', !isHidden);
+              target.classList.toggle('flex', isHidden);
+              btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+              const icon = btn.querySelector('.material-symbols-outlined');
+              if (icon) icon.textContent = isHidden ? 'expand_less' : 'expand_more';
+            });
+          });
+        }
+
+        // --- Toggle vista ranking / vacío ---
+        document.querySelectorAll('.view-toggle').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const view = btn.dataset.view;
+            document.querySelectorAll('.view-toggle').forEach((b) => {
+              const active = b.dataset.view === view;
+              b.className = active
+                ? 'view-toggle rounded px-3 py-1.5 font-label text-label-sm bg-primary text-on-primary'
+                : 'view-toggle rounded px-3 py-1.5 font-label text-label-sm text-text-secondary hover:text-on-surface';
+            });
+            if (view === 'empty') {
+              vistaRanking.classList.add('hidden');
+              vistaVacio.classList.remove('hidden');
+              vistaVacio.classList.add('flex');
+            } else {
+              vistaRanking.classList.remove('hidden');
+              vistaVacio.classList.add('hidden');
+              vistaVacio.classList.remove('flex');
+            }
+          });
+        });
+
+        // --- "¿Por qué no?" ---
+        const selectCarrera = document.getElementById('select-carrera-no');
+        const btnPorQueNo = document.getElementById('btn-por-que-no');
+        const pqnBox = document.getElementById('por-que-no-resultado');
+        const pqnBadge = document.getElementById('pqn-badge');
+        const pqnMensaje = document.getElementById('pqn-mensaje');
+
+        // Cargar catálogo de carreras para el selector desde carreras existentes
+        // Usamos las carreras que ya conocemos del catálogo (no inventamos endpoint)
+        const CARRERAS_CATALOGO = [
+          { id: 'medicina', nombre: 'Medicina' },
+          { id: 'arquitectura', nombre: 'Arquitectura' },
+          { id: 'enfermeria_ts', nombre: 'Enfermería Técnico Superior' },
+          { id: 'informatica', nombre: 'Informática' },
+          { id: 'computacion', nombre: 'Ciencias de la Computación' },
+          { id: 'derecho', nombre: 'Derecho' },
+          { id: 'psicologia', nombre: 'Psicología' },
+          { id: 'educ_matematica', nombre: 'Educación Matemática' },
+          { id: 'civil', nombre: 'Civil' },
+          { id: 'electrica', nombre: 'Eléctrica' }
+        ];
+
+        function llenarSelectCarreras() {
+          selectCarrera.innerHTML = '<option value="">-- Seleccionar carrera --</option>';
+          CARRERAS_CATALOGO.forEach((c) => {
+            const o = document.createElement('option');
+            o.value = c.id;
+            o.textContent = c.nombre;
+            selectCarrera.appendChild(o);
+          });
+        }
+
+        async function consultarPorQueNo(carreraId) {
+          const estado = readState();
+          const nivel = estado.nivel || 'ipu';
+          const perfil = Array.isArray(estado.respuestas)
+            ? estado.respuestas
+            : Object.entries(estado.respuestas || {})
+                .filter(([, v]) => typeof v === 'number' && v >= 1 && v <= 5)
+                .map(([rasgo, valor]) => ({ rasgo, valor }));
+
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/por-que-no`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nivel, perfil, carrera: carreraId })
+            });
+
+            if (res.status === 400) {
+              const err = await res.json();
+              const msg = API_ERROR_MESSAGES[err.error] || 'Error al consultar la carrera.';
+              mostrarResultadoPQN('error', msg, 'bg-error-container text-on-error-container');
+              return;
+            }
+
+            if (!res.ok) {
+              mostrarResultadoPQN('error', 'No se pudo obtener el motivo.', 'bg-error-container text-on-error-container');
+              return;
+            }
+
+            const data = await res.json();
+            const motivos = data.motivos || [];
+            if (motivos.length === 0) {
+              mostrarResultadoPQN('info', 'Esta carrera no tiene motivos de descarte registrados.', 'bg-surface-muted text-on-surface-muted');
+              return;
+            }
+
+            // Mostrar el primer motivo (o el más relevante)
+            const m = motivos[0];
+            const badgeInfo = PQN_BADGE_BY_TIPO[m.tipo] || { texto: 'Motivo', clase: 'bg-surface-muted text-on-surface-muted' };
+            let msgTexto = '';
+            if (m.tipo === 'vetada') {
+              msgTexto = 'Has indicado una valoración baja en un rasgo que funciona como veto para esta carrera (' + m.rasgo + ').';
+            } else if (m.tipo === 'falta') {
+              const estadoTxt = m.estado === 'sin_respuesta' ? 'sin responder' : 'valor bajo (' + m.estado.replace('respondio(', '').replace(')', '') + ')';
+              msgTexto = 'Falta información sobre el rasgo ' + m.rasgo + ' (' + estadoTxt + ').';
+            } else if (m.tipo === 'otro_nivel') {
+              msgTexto = 'Esta carrera pertenece a un nivel de estudio diferente (' + m.nivel + ').';
+            } else {
+              msgTexto = 'No se pudo determinar el motivo.';
+            }
+
+            mostrarResultadoPQN(badgeInfo.texto, msgTexto, badgeInfo.clase);
+          } catch (e) {
+            mostrarResultadoPQN('error', 'No se pudo conectar con el servidor.', 'bg-error-container text-on-error-container');
+          }
+        }
+
+        function mostrarResultadoPQN(textoBadge, mensaje, clase) {
+          pqnBadge.className = 'inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm ' + clase;
+          pqnBadge.textContent = textoBadge;
+          pqnMensaje.textContent = mensaje;
+          pqnBox.classList.remove('hidden');
+          pqnBox.classList.add('flex');
+        }
+
+        llenarSelectCarreras();
+        btnPorQueNo.addEventListener('click', () => {
+          const val = selectCarrera.value;
+          if (!val) {
+            mostrarResultadoPQN('Seleccionar', 'Elige una carrera del catálogo primero.', 'bg-warning-container text-on-warning-container');
+            return;
+          }
+          consultarPorQueNo(val);
+        });
+
+        // --- "Ver carreras afines" ---
+        const btnVerAfines = document.getElementById('btn-ver-afines');
+        const afinesLista = document.getElementById('afines-lista');
+
+        async function consultarAfines(carreraId) {
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/afines`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ carrera: carreraId })
+            });
+            if (!res.ok) return [];
+            const data = await res.json();
+            return data.afines || [];
+          } catch (e) {
+            return [];
+          }
+        }
+
+        btnVerAfines.addEventListener('click', async () => {
+          const isHidden = afinesLista.classList.contains('hidden');
+          if (!isHidden) {
+            afinesLista.classList.add('hidden');
+            afinesLista.classList.remove('grid');
+            return;
+          }
+
+          // Usar la primera carrera recomendada como referencia para afines
+          const estado = readState();
+          const nivel = estado.nivel || 'ipu';
+          const perfil = Array.isArray(estado.respuestas)
+            ? estado.respuestas
+            : Object.entries(estado.respuestas || {})
+                .filter(([, v]) => typeof v === 'number' && v >= 1 && v <= 5)
+                .map(([rasgo, valor]) => ({ rasgo, valor }));
+
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/recomendar`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nivel, areas: [], perfil, expectativas: [] })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const primera = (data.ranking || [])[0];
+              if (primera) {
+                const afines = await consultarAfines(primera.carrera);
+                renderizarAfines(afines);
+              }
+            }
+          } catch (e) {
+            // silencioso
+          }
+
+          afinesLista.classList.remove('hidden');
+          afinesLista.classList.add('grid');
+        });
+
+        function renderizarAfines(afines) {
+          afinesLista.innerHTML = '';
+          if (!afines || afines.length === 0) {
+            afinesLista.innerHTML = '<p class="font-body text-body-sm text-text-secondary col-span-2">No se encontraron carreras afines en el otro nivel.</p>';
+            return;
+          }
+          afines.forEach((a) => {
+            const item = document.createElement('div');
+            item.className = 'rounded-md border border-border bg-surface p-4 flex items-center justify-between gap-3';
+            const nombre = document.createElement('span');
+            nombre.className = 'font-headline text-title-md text-on-surface';
+            nombre.textContent = a.carrera;
+            const nivelSpan = document.createElement('span');
+            nivelSpan.className = 'rounded-full bg-primary-light px-3 py-1 font-label text-label-sm text-on-primary-light';
+            nivelSpan.textContent = a.nivel;
+            item.appendChild(nombre);
+            item.appendChild(nivelSpan);
+            afinesLista.appendChild(item);
+          });
+        }
+
+        // Inicializar
+        cargarResultados();
+      })();
+    </script>
+  </body>
+</html>
