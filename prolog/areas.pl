@@ -37,8 +37,9 @@ interes_area(sociales_humanidades,  [sociedad, conducta]).
 interes_area(economia_gestion,      [gestion]).
 interes_area(arquitectura_diseno,   [espacios, comunicacion_visual]).
 
-% short: vida_agropecuarias y educacion no tienen rasgo de interés definido en
-% la propuesta; no se inventa. Cuando se defina (P1/P3), añadir cláusula aquí.
+% PENDIENTE (autor): vida_agropecuarias y educacion nunca salen entre las 2
+% mejores áreas (no tienen rasgos de interés), e ingenieria e informatica_datos
+% empatan siempre (comparten tecnologia). Es una decisión del autor.
 
 % -----------------------------------------------------------------------------
 % 2. ÁREA DISPONIBLE EN UN NIVEL
@@ -50,10 +51,9 @@ interes_area(arquitectura_diseno,   [espacios, comunicacion_visual]).
 %  CA-11: ingeniería no disponible en ciclo_corto (no hay carreras CC de esa
 %  área), porque no hay carrera(C) con nivel_estudio(C,ciclo_corto) y
 %  area(C,ingenieria).
+%  once/1 evita una solución por cada carrera del área (ARE-1): es semidet.
 area_con_carreras(Niv, A) :-
-    carrera(C),
-    nivel_estudio(C, Niv),
-    area(C, A).
+    once(( carrera(C), nivel_estudio(C, Niv), area(C, A) )).
 
 % -----------------------------------------------------------------------------
 % 3. PUNTUACIÓN DE UN ÁREA PARA UN PERFIL
@@ -75,18 +75,19 @@ area_candidata(P, A, Pts) :-
 % 4. LAS 2 MEJORES ÁREAS DEL NIVEL
 % -----------------------------------------------------------------------------
 
-%! mejores_areas(+Perfil, +Nivel, -Dos) is nondet.
+%! mejores_areas(+Perfil, +Nivel, -Dos) is det.
 %  Las mejores áreas disponibles en Nivel, ordenadas de mayor a menor
 %  puntuación. Devuelve 0, 1 o 2 áreas. (RF-05)
 mejores_areas(P, Niv, Dos) :-
     findall(Pt-A, (area_candidata(P, A, Pt), area_con_carreras(Niv, A)), L),
-    list_to_set(L, L2),                % una sola entrada por (puntos, area)
-    sort(1, @>=, L2, Orden),
+    sort(2, @=<, L, ByArea),    % arg 2 (área) ascendente, estable
+    sort(1, @>=, ByArea, Orden),% arg 1 (puntos) descendente; empates por área asc
     primeros(2, Orden, Dos).
 
 %! primeros(+N, +Lista, -Primeros) is det.
 %  Toma los N primeros elementos de Lista (N = 2 en mejores_areas/3).
-%  Cortes VERDES: solo evitan cláusulas extra, no cambian el resultado.
+%  Corte de la primera cláusula: ROJO (sin él, primeros(0,[a,b],R) da también [a,b]).
+%  Corte de la segunda cláusula: VERDE (solo evita cláusulas extra, no cambia el resultado).
 primeros(0, _, []) :- !.
 primeros(_, [], []) :- !.
 primeros(N, [X|Xs], [X|Ys]) :-
@@ -97,16 +98,18 @@ primeros(N, [X|Xs], [X|Ys]) :-
 % 5. RASGOS NECESARIOS PARA LA SEGUNDA FASE
 % -----------------------------------------------------------------------------
 
-%! rasgos_necesarios(+Area, +Perfil, -RasgosFaltantes) is det.
+%! rasgos_necesarios(+Area, +Nivel, +Perfil, -RasgosFaltantes) is det.
 %  Devuelve los rasgos que faltan por responder para determinar la afinidad de
-%  las carreras del área: rasgos de interés del área (interes_area/2) más los
-%  rasgos de estilo y veto de cada carrera candidata (área principal o
-%  secundaria), excluyendo los que el usuario ya respondió (valor/3).
-%  El nivel ya se aplicó al seleccionar el área en la fase 1.
-rasgos_necesarios(Area, Perfil, Faltantes) :-
+%  las carreras del área de ese nivel: rasgos de interés del área (interes_area/2)
+%  más los rasgos de estilo y veto de cada carrera candidata del nivel (área
+%  principal o secundaria), excluyendo los que el usuario ya respondió (valor/3).
+%  DECISIÓN DEL AUTOR: esta función y la ruta /api/cuestionario no están en
+%  design.md (propuesta D3). Se mantienen, pero falta documentarlas.
+rasgos_necesarios(Area, Nivel, Perfil, Faltantes) :-
     findall(R, (
         (   interes_area(Area, Rs), member(R, Rs)
         ;   carrera(C),
+            nivel_estudio(C, Nivel),
             (   area(C, Area)
             ;   area_secundaria(C, Area)
             ),
@@ -117,3 +120,12 @@ rasgos_necesarios(Area, Perfil, Faltantes) :-
         \+ valor(Perfil, R, _)
     ), Todos),
     list_to_set(Todos, Faltantes).
+
+%! carrera_en_areas(+Areas, +Carrera) is semidet.
+%  La carrera entra en la fase 2 si su área principal o secundaria está en Areas
+%  (RF-05). DECISIÓN DEL AUTOR: confirmar que este filtro corresponde a
+%  /api/recomendar.
+carrera_en_areas(Areas, C) :-
+    member(A, Areas),
+    (   area(C, A)
+    ;   area_secundaria(C, A) ).

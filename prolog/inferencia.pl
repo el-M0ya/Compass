@@ -95,5 +95,5 @@ recomendable_en(Niv, P, C, N) :-
     nivel_estudio(C, Niv),
     recomendable(P, C, N).
 
-% short: recomendar_en usa nivel_estudio/2 de carreras.pl; si ese hecho falta
-% para una carrera, esta simplemente no compite (sin error).
+% recomendar_en (ahora recomendable_en/4) usa nivel_estudio/2 de carreras.pl;
+% si ese hecho falta para una carrera, esta simplemente no compite (sin error).

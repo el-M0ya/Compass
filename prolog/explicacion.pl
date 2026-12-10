@@ -10,9 +10,11 @@
 %             prolog/inferencia.pl    (valor/3, fuerte/2, rechaza/2,
 %                                   nivel/3, descartada/3, recomendable/3,
 %                                   recomendable_en/4)
+%             prolog/ranking.pl       (necesita/2, usado por motivo/3)
 % =============================================================================
 
 :- encoding(utf8).
+:- use_module(library(lists)).
 
 % -----------------------------------------------------------------------------
 % 3.1 — Metaintérprete: explicable/1, probar/2, evidencias/2
@@ -28,10 +30,10 @@ explicable(solo_uno(_, _, _)).
 explicable(fuerte(_, _)).
 explicable(perfil(_, _, _)).
 
-%! probar(+Meta, -Prueba) is det.
+%! probar(+Meta, -Prueba) is nondet.
 %  Ejecuta Meta registrando cada paso en Prueba (árbol de prueba).
-%  Los cortes son ROJOS: sin ellos, una conjunción o una regla también caería
-%  en la última cláusula de probar/2 (dato/2).
+%  Los cortes son ROJOS (Agents.md §5): sin ellos, una conjunción o una regla
+%  también caería en la última cláusula de probar/2 (dato/2).
 probar(true, true) :- !.
 probar((A, B), (PA, PB)) :- !, probar(A, PA), probar(B, PB).
 probar(\+ G, no(G)) :- !, \+ G.
@@ -42,16 +44,24 @@ probar(M, regla(M, Prueba)) :-
 probar(M, dato(M)) :- call(M).
 
 %! evidencias(+Prueba, -Evidencias) is det.
-%  Extrae los pares Rasgo-Valor (R-V) de una prueba generada por probar/2.
-evidencias((A, B), E) :- !,
-    evidencias(A, EA),
-    evidencias(B, EB),
+%  Extrae los pares Rasgo-Valor (R-V) de una prueba generada por probar/2,
+%  sin repetidos (EXP-4).
+evidencias(Prueba, E) :-
+    evidencias_brutos(Prueba, E0),
+    list_to_set(E0, E).
+
+%  Auxiliar recursivo de evidencias/2. Los cortes son VERDES: solo ordenan las
+%  cláusulas de la recursividad sobre (A,B) y sobre regla/2, sin cambiar el
+%  conjunto de pares Rasgo-Valor extraído.
+evidencias_brutos((A, B), E) :- !,
+    evidencias_brutos(A, EA),
+    evidencias_brutos(B, EB),
     append(EA, EB, E).
-evidencias(regla(fuerte(P, R), _), [R-V]) :- !,
+evidencias_brutos(regla(fuerte(P, R), _), [R-V]) :- !,
     valor(P, R, V).
-evidencias(regla(_, Prueba), E) :- !,
-    evidencias(Prueba, E).
-evidencias(_, []).
+evidencias_brutos(regla(_, Prueba), E) :- !,
+    evidencias_brutos(Prueba, E).
+evidencias_brutos(_, []).
 
 % -----------------------------------------------------------------------------
 % 3.2 — Motivos de "¿por qué no?": motivo/3, estado/3, por_que_no/3
@@ -71,9 +81,10 @@ motivo(P, C, falta(R, Estado)) :-
 estado(P, R, respondio(V))  :- valor(P, R, V).
 estado(P, R, sin_respuesta) :- \+ valor(P, R, _).
 
-%! por_que_no(+Perfil, +Carrera, -Motivos) is det.
+%! por_que_no(+Perfil, +Carrera, -Motivos) is semidet.
 %  Lista los motivos por los que C no es recomendable para P.  (RF-22, CA-05)
-%  Usa recomendable/3 (sin filtro de nivel): para el caso base de Brújula.md.
+%  Falla si la carrera es recomendable. Usa recomendable/3 (sin filtro de
+%  nivel): para el caso base de Brújula.md.
 por_que_no(P, C, Motivos) :-
     \+ recomendable(P, C, _),
     findall(M, motivo(P, C, M), Motivos).
@@ -89,24 +100,41 @@ otro_nivel(Niv, C, otro_nivel(Otro)) :-
     nivel_estudio(C, Otro),
     Otro \== Niv.
 
-%! por_que_no_nivel(+NivelEstudio, +Perfil, +Carrera, -Motivos) is det.
+%! por_que_no_nivel(+NivelEstudio, +Perfil, +Carrera, -Motivos) is semidet.
 %  Como por_que_no/3 pero recibiendo el nivel de estudio. Si la carrera es del
-%  otro nivel, el único motivo es otro_nivel/1 (corte VERDE: no cambia
-%  soluciones, solo evita el cálculo innecesario).
-por_que_no_nivel(Niv, _, C, [otro_nivel(Otro)]) :-
-    nivel_estudio(C, Otro),
-    Otro \== Niv,
-    !.
+%  otro nivel, el único motivo es otro_nivel/1 (RF-23).
+%  Corte ROJO: sin él, la segunda cláusula también tiene éxito para una carrera
+%  del otro nivel y da una segunda respuesta con otros motivos.
+por_que_no_nivel(Niv, _, C, [Motivo]) :-
+    otro_nivel(Niv, C, Motivo),
+    !.                          % ROJO: evita la 2.ª cláusula para otro nivel
 por_que_no_nivel(Niv, P, C, Motivos) :-
     \+ recomendable_en(Niv, P, C, _),
     findall(M, motivo(P, C, M), Motivos).
 
 %! afin_otro_nivel(+Carrera, -Afin) is nondet.
 %  Carreras afines del otro nivel, calculadas con deriva_de/2 (RF-24).
+%  Solo carreras del nivel distinto al de C.
 afin_otro_nivel(C, Afin) :-
-    deriva_de(Afin, C).
-afin_otro_nivel(C, Afin) :-
-    deriva_de(C, Afin).
+    relacionada(C, Afin),
+    nivel_estudio(C, N1),
+    nivel_estudio(Afin, N2),
+    N1 \== N2.                   % solo del OTRO nivel (RF-24)
 
-% short: necesita/2 y motivo/3 usan \+ con variables instanciadas por el llamante
-% (necesita unifica R antes del \+ fuerte; estado recibe P y R ya unificados).
+relacionada(C, Afin) :- deriva_de(Afin, C).
+relacionada(C, Afin) :- deriva_de(C, Afin).
+
+% -----------------------------------------------------------------------------
+% Avisos (RF-15, CA-10)
+% -----------------------------------------------------------------------------
+
+%! avisos_carrera(+Perfil, +Carrera, -Avisos) is det.
+%  Avisos de la carrera C para el perfil P. Un rasgo de veto sin responder
+%  (\+ valor(P, R, _)) no descarta la carrera (RF-15) pero avisa.
+%  Corte: ninguno (findall + list_to_set, determinista).
+avisos_carrera(P, C, Avisos) :-
+    findall(veto_sin_responder(R),
+            (   veto_de(C, R),
+                \+ valor(P, R, _) ),          % SRV-11: "sin responder", no "no fuerte"
+            Avisos0),
+    list_to_set(Avisos0, Avisos).

@@ -1,29 +1,25 @@
 % =============================================================================
-% servidor.pl — API HTTP/JSON de Brújula  (tarea 4.3)
+% servidor.pl — API HTTP/JSON de Brújula  (tarea 4.3, reescrito guía §6)
 % =============================================================================
-% Expone el motor Prolog mediante una API HTTP/JSON para la interfaz Astro.
-% Puerto 8080. CORS habilitado para el origen de Astro en desarrollo.
-%
 % Rutas:
-%   POST /api/cuestionario  {nivel, area}    -> {rasgos: [{id,tipo,pregunta}]}
-%   POST /api/areas         {nivel, perfil}  -> {areas:[...], mejores:[...]}
-%   POST /api/recomendar    {nivel, areas, perfil, expectativas}
-%                         -> {ranking:[...], vacio:bool}
-%   POST /api/por-que-no    {nivel, perfil, carrera} -> {motivos:[...]}
-%   POST /api/afines        {carrera}        -> {afines:[{carrera,nivel}]}
+%   POST /api/areas      {nivel, perfil}      -> {areas:[{id,estado}], mejores:[id,id]}
+%   POST /api/recomendar {nivel,areas,perfil,expectativas}
+%                      -> {ranking:[{carrera,afinidad,empate,familia,evidencias,avisos}], vacio}
+%   POST /api/por-que-no {nivel,perfil,carrera} -> {motivos:[{tipo,rasgo,valor}]}
+%   POST /api/afines     {carrera}            -> {afines:[{carrera,nivel}]}
+% Errores: HTTP 400 {error:codigo,rasgo}. Nunca 500 por entrada de usuario.
 %
-% Errores de validación: HTTP 400 con {error: codigo, rasgo}. Ninguna ruta
-% devuelve HTTP 500 por una entrada del usuario (RNF-09).
-%
-% Depende de: todos los módulos del motor (cargados por main.pl o a mano).
+% Capas:
+%   1. Pura  : responder_areas/2, responder_recomendar/2,
+%              responder_por_que_no/2, responder_afines/2  (dicts, testeable)
+%   2. HTTP  : atender/2, procesar/2, responder_error/1
+%   3. Registro: http_handler/3 e iniciar/1
 % =============================================================================
 
 :- encoding(utf8).
 :- use_module(library(http/thread_httpd)).
 :- use_module(library(http/http_dispatch)).
 :- use_module(library(http/http_json)).
-:- use_module(library(http/http_error)).
-:- use_module(library(json)).
 :- use_module(library(lists)).
 
 % Cargar el motor completo si este archivo se ejecuta solo.
@@ -40,278 +36,292 @@ cargar_motor :-
         consult('prolog/validacion.pl')
     ).
 
-% -----------------------------------------------------------------------------
-% 1. INICIO DEL SERVIDOR
-% -----------------------------------------------------------------------------
-
 %! iniciar(+Puerto) is det.
 %  Arranca el servidor HTTP en Puerto y registra las rutas de la API.
 iniciar(Puerto) :-
     cargar_motor,
-    http_dispatch(cuestionario, '/api/cuestionario', []),
-    http_dispatch(areas,        '/api/areas',        []),
-    http_dispatch(recomendar,   '/api/recomendar',   []),
-    http_dispatch(por_que_no,   '/api/por-que-no',   []),
-    http_dispatch(afines,       '/api/afines',       []),
+    http_handler('/api/areas',      atender(responder_areas),      [methods([post, options])]),
+    http_handler('/api/recomendar', atender(responder_recomendar), [methods([post, options])]),
+    http_handler('/api/por-que-no', atender(responder_por_que_no), [methods([post, options])]),
+    http_handler('/api/afines',     atender(responder_afines),     [methods([post, options])]),
     http_server(http_dispatch, [port(Puerto)]).
-
 % -----------------------------------------------------------------------------
-% 2. CORS (desarrollo con Astro)
-% -----------------------------------------------------------------------------
-
-:- http_handler(root(.), opciones_cors, []).
-
-opciones_cors(_Request) :-
-    reply_http_header(:,
-        [ content_type('text/plain')
-        | cabeceras_cors
-        ]),
-    format('Content-length: 0\r\n\r\n').
-
-cabeceras_cors -->
-    [ 'Access-Control-Allow-Origin' = '*'
-    , 'Access-Control-Allow-Methods' = 'GET, POST, OPTIONS'
-    , 'Access-Control-Allow-Headers' = 'Content-Type'
-    ].
-
-% -----------------------------------------------------------------------------
-% 3. HELPERS JSON
+% Capa pura — helpers de conversión JSON <-> Prolog (RNF-09)
 % -----------------------------------------------------------------------------
 
-%! leer_json(-Objeto) is det.
-%  Lee el cuerpo de la petición como objeto JSON dict.
-leer_json(Objeto) :-
-    http_read_json_dict(Objeto).
+%! perfil_json_a_pares(+JsonLista, -Perfil) is det.
+%  [{rasgo:"..",valor:N},...] -> [R-N,...]. Cada par se valida individualmente.
+perfil_json_a_pares(JsonLista, Perfil) :-
+    perfil_json_a_pares(JsonLista, [], Perfil).
 
-%! responder_json(+Objeto) is det.
-%  Escribe un objeto JSON dict como respuesta con cabeceras CORS.
-responder_json(Objeto) :-
-    reply_json_dict(Objeto).
-
-enviar_cabeceras_cors :-
-    format('Access-Control-Allow-Origin: *\r\n'),
-    format('Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n'),
-    format('Access-Control-Allow-Headers: Content-Type\r\n\r\n').
-
-%! error_400(+Codigo, +Rasgo) is det.
-%  Devuelve HTTP 400 con {error: codigo, rasgo}. Nunca 500 por entrada de usuario.
-error_400(Codigo, Rasgo) :-
-    throw(http_error(bad_request, json([error=Codigo, rasgo=Rasgo]))).
-
-% -----------------------------------------------------------------------------
-% 4. CONVERSIÓN JSON <-> PROLOG (RNF-09)
-% -----------------------------------------------------------------------------
-
-%! json_perfil(+JsonLista, -Perfil) is det.
-%  Convierte lista de objetos [{rasgo:"..", valor:N}, ...] a pares [R-N, ...].
-%  Valida cada rasgo contra rasgo/3 antes de crear el átomo (RNF-09).
-json_perfil([], []).
-json_perfil([{rasgo:=Texto, valor:=V}|Resto], [R-V|Perfil]) :-
-    atom_string(R, Texto),
-    (   rasgo(R, _, _) -> true
-    ;   error_400(rasgo_desconocido, Texto)
+perfil_json_a_pares([], Ac, Ac).
+perfil_json_a_pares([Elem|Resto], Ac, Perfil) :-
+    get_dict(rasgo, Elem, Texto),
+    get_dict(valor, Elem, V),
+    (   rasgo_desde_texto(Texto, R)
+    ->  true
+    ;   throw(error_entrada(rasgo_desconocido, Texto))
+    ),
+    (   memberchk(R-_, Ac)
+    ->  throw(error_entrada(rasgo_repetido, Texto))
+    ;   true
     ),
     (   integer(V), between(1, 5, V) -> true
-    ;   error_400(fuera_de_rango, Texto)
+    ;   integer(V) -> throw(error_entrada(fuera_de_rango, Texto))
+    ;   throw(error_entrada(no_numerico, Texto))
     ),
-    json_perfil(Resto, Perfil).
+    perfil_json_a_pares(Resto, [R-V|Ac], Perfil).
 
-%! json_expectativas(+JsonLista, -Exps) is det.
-%  Convierte lista de strings ["investigar", ...] a [investigar, ...].
-%  Valida cada una contra expectativa_valida/1 (RNF-09).
-json_expectativas([], []).
-json_expectativas([Texto|Resto], [R|Exps]) :-
-    atom_string(R, Texto),
-    (   expectativa_valida(R) -> true
-    ;   error_400(expectativa_desconocida, Texto)
+%! expectativas_json_a_lista(+JsonLista, -Exps) is det.
+%  ["investigar",...] -> [investigar,...] (máx 2, valida_expectativas/2).
+expectativas_json_a_lista([], []).
+expectativas_json_a_lista([Texto|Resto], [E|Exps]) :-
+    (   valida_expectativas([E], expectativas([E])) -> true
+    ;   throw(error_entrada(expectativa_desconocida, Texto))
     ),
-    json_expectativas(Resto, Exps).
+    expectativas_json_a_lista(Resto, Exps).
 
-%! perfil_a_json(+Perfil, -JsonLista) is det.
-%  Convierte pares [R-V, ...] a lista de objetos [{rasgo:"..", valor:N}, ...].
-perfil_a_json([], []).
-perfil_a_json([R-V|Resto], [{rasgo:=Txt, valor:=V}|Json]) :-
-    atom_string(Txt, R),
-    perfil_a_json(Resto, Json).
+%! pares_a_json_perfil(+Perfil, -JsonLista) is det.
+pares_a_json_perfil([], []).
+pares_a_json_perfil([R-V|Resto], [{rasgo:=Txt, valor:=V}|Json]) :-
+    atom_a_string(R, Txt),
+    pares_a_json_perfil(Resto, Json).
 
-%! expectativas_a_json(+Exps, -JsonLista) is det.
-expectativas_a_json([], []).
-expectativas_a_json([R|Resto], [Txt|Json]) :-
-    atom_string(Txt, R),
-    expectativas_a_json(Resto, Json).
+%! expectativas_a_json_exps(+Exps, -JsonLista) is det.
+expectativas_a_json_exps([], []).
+expectativas_a_json_exps([R|Resto], [Txt|Json]) :-
+    atom_a_string(R, Txt),
+    expectativas_a_json_exps(Resto, Json).
 
-% short: RNF-09 — los átomos de rasgo solo se crean tras comprobar rasgo/3.
-
-% -----------------------------------------------------------------------------
-% 5. RUTA: POST /api/cuestionario
-% -----------------------------------------------------------------------------
-
-%! cuestionario_handler(+Request) is det.
-%  Entrada: {nivel, area}.  Salida: {rasgos: [{id,tipo,pregunta}], faltantes: [...]}
-%  Devuelve los rasgos que faltan por responder para la segunda fase del área.
-cuestionario_handler(Request) :-
-    leer_json(Request, Obj),
-    dict_get(Obj, area, Area),
-    json_perfil_list(Obj, Perfil),
-    rasgos_necesarios(Area, Perfil, Faltantes),
-    rasgos_a_json(Faltantes, RasgosJson),
-    responder_json(json([rasgos=RasgosJson, faltantes=Faltantes])).
-
-% El perfil puede venir como clave "perfil" o como pares directos; aceptamos ambas.
-json_perfil_list(Obj, Perfil) :-
-    (   dict_get(Obj, perfil, PerfilJson)
-    ->  json_perfil(PerfilJson, Perfil)
-    ;   Perfil = []
-    ).
-
-rasgos_a_json([], []).
-rasgos_a_json([R|Resto], [{id:=Txt, tipo:=Tipo, pregunta:=Preg}|Json]) :-
-    atom_string(Txt, R),
-    rasgo(R, Tipo, Preg),
-    rasgos_a_json(Resto, Json).
-
-% -----------------------------------------------------------------------------
-% 6. RUTA: POST /api/areas
-% -----------------------------------------------------------------------------
-
-%! areas_handler(+Request) is det.
-%  Entrada: {nivel, perfil}.  Salida: {areas:[{id,estado}], mejores:[id,id]}.
-areas_handler(Request) :-
-    leer_json(Request, Obj),
-    dict_get(Obj, nivel, Nivel),
-    json_perfil_list(Obj, Perfil),
-    mejores_areas(Perfil, Nivel, Mejores),
-    areas_estado(Nivel, AreasEstado),
-    responder_json(json([areas=AreasEstado, mejores=Mejores])).
-
-% Lista de todas las áreas con su estado (disponible / no disponible) para el nivel.
-areas_estado(Nivel, Estados) :-
-    findall(A, area_de_carrera(_, A), Todas),
-    list_to_set(Todas, TodasUnicas),
-    findall(json([id=A, estado=Estado]),
-            (   member(A, TodasUnicas),
-                (   area_con_carreras(Nivel, A) -> Estado = disponible
-                ;   Estado = no_disponible
-                ) ),
-            Estados).
-
-area_de_carrera(C, A) :- carrera(C), area(C, A).
-
-% -----------------------------------------------------------------------------
-% 7. RUTA: POST /api/recomendar
-% -----------------------------------------------------------------------------
-
-%! recomendar_handler(+Request) is det.
-%  Entrada: {nivel, areas, perfil, expectativas}.
-%  Salida: {ranking:[{carrera, afinidad, empate, familia, evidencias, avisos}], vacio:bool}.
-recomendar_handler(Request) :-
-    leer_json(Request, Obj),
-    dict_get(Obj, nivel, Nivel),
-    json_perfil_list(Obj, Perfil),
-    json_expectativas_list(Obj, Exps),
-    ranking(Nivel, Perfil, Exps, Orden),
-    (   Orden = [] -> Vacio = true, RankingJson = []
-    ;   Vacio = false,
-        ranking_a_json(Orden, Perfil, Nivel, RankingJson)
-    ),
-    responder_json(json([ranking=RankingJson, vacio=Vacio])).
-
-json_expectativas_list(Obj, Exps) :-
-    (   dict_get(Obj, expectativas, ExpsJson)
-    ->  json_expectativas(ExpsJson, Exps)
-    ;   Exps = []
-    ).
-
-ranking_a_json([], _, _, []).
-ranking_a_json([k(_,_,_)-C|Resto], P, Nivel, [{carrera:=CTxt, afinidad:=NTxt, empate:=Emp, familia:=Fam, evidencias:=Evid, avisos:=Avis}|Json]) :-
-    atom_string(CTxt, C),
-    nivel(P, C, NivelAfin),
-    afinidad_a_texto(NivelAfin, NTxt),
-    (   member(k(_,_,_)-C2, Resto), C2 \== C -> Emp = true
-    ;   Emp = false
-    ),
-    familia_carrera(C, Fam),
-    por_que_no_nivel(Nivel, P, C, Motivos),
-    motivos_a_json(Motivos, Evid),
-    avisos_carrera(P, C, Avis),
-    ranking_a_json(Resto, P, Nivel, Json).
-
+%! afinidad_a_texto(+Afinidad, -Texto) is det.
 afinidad_a_texto(alta, "alta").
 afinidad_a_texto(media, "media").
 
-familia_carrera(C, Familia) :-
-    (   subfamilia(C, S) -> atom_string(Txt, S), Familia = Txt
-    ;   deriva_de(C, Base) -> atom_string(Txt, Base), Familia = Txt
-    ;   Familia = ""
-    ).
+%! atom_a_string(+Atom, -String) is det.
+%  Convierte un átomo ya existente en su string (sin crear átomos de texto
+%  libre: el átomo debe existir).  Usa atom_chars/2 + string_chars/2 porque
+%  atom_string(Átomo, Variable) no une la variable en SWI-Prolog 11.
+atom_a_string(A, S) :- atom_chars(A, Cs), string_chars(S, Cs).
 
+%! familia_a_texto(+Carrera, -Texto) is det.
+familia_a_texto(C, Txt) :-
+    familia_de(C, F),
+    atom_string(Txt, F).
+
+%! motivos_a_json(+Motivos, -Json) is det.
 motivos_a_json([], []).
-motivos_a_json([vetada(R)|Resto], [{tipo:=vetada, rasgo:=RTxt}|Json]) :-
-    atom_string(RTxt, R),
-    motivos_a_json(Resto, Json).
-motivos_a_json([falta(R, Estado)|Resto], [{tipo:=falta, rasgo:=RTxt, estado:=ETxt}|Json]) :-
-    atom_string(RTxt, R),
-    estado_a_texto(Estado, ETxt),
-    motivos_a_json(Resto, Json).
-motivos_a_json([otro_nivel(Niv)|Resto], [{tipo:=otro_nivel, nivel:=NTxt}|Json]) :-
-    atom_string(NTxt, Niv),
-    motivos_a_json(Resto, Json).
+motivos_a_json([vetada(R)|Rs], [_{tipo:"vetada", rasgo:RTxt}|J]) :-
+    atom_a_string(R, RTxt), motivos_a_json(Rs, J).
+motivos_a_json([falta(R, Estado)|Rs], [_{tipo:"falta", rasgo:RTxt, valor:Vtxt}|J]) :-
+    atom_a_string(R, RTxt),
+    (   Estado = respondio(V) -> atom_a_string(V, Vtxt)
+    ;   Estado = sin_respuesta -> Vtxt = null
+    ),
+    motivos_a_json(Rs, J).
+motivos_a_json([otro_nivel(N)|Rs], [_{tipo:"otro_nivel", valor:NTxt}|J]) :-
+    atom_a_string(N, NTxt), motivos_a_json(Rs, J).
 
-estado_a_texto(respondio(V), respondio(V)).
-estado_a_texto(sin_respuesta, "sin_respuesta").
-
-avisos_carrera(P, C, Avisos) :-
-    findall(json([tipo=veto_sin_responder, rasgo=RTxt]),
-            (   veto_de(C, R),
-                \+ fuerte(P, R),
-                \+ descartada(P, C, R),
-                atom_string(RTxt, R) ),
-            Avisos).
+%! avisos_a_json(+Avisos, -Json) is det.
+%  Convierte avisos_carrera/3 (terminos veto_sin_responder/1) en dicts.
+avisos_a_json([], []).
+avisos_a_json([veto_sin_responder(R)|Rs], [_{tipo:"veto_sin_responder", rasgo:RTxt}|J]) :-
+    atom_a_string(R, RTxt),
+    avisos_a_json(Rs, J).
 
 % -----------------------------------------------------------------------------
-% 8. RUTA: POST /api/por-que-no
+% 6.4 responder_areas  ({nivel,perfil} -> {areas:[{id,estado}], mejores:[id,id]})
 % -----------------------------------------------------------------------------
 
-%! por_que_no_handler(+Request) is det.
-%  Entrada: {nivel, perfil, carrera}.  Salida: {motivos:[...]}.
-por_que_no_handler(Request) :-
-    leer_json(Request, Obj),
-    dict_get(Obj, nivel, Nivel),
-    json_perfil_list(Obj, Perfil),
-    dict_get(Obj, carrera, CarreraTexto),
-    atom_string(Carrera, CarreraTexto),
-    (   nivel_estudio(Carrera, Otro), Otro \== Nivel
-    ->  atom_string(OTxt, Otro),
-        responder_json(json([motivos=[json([tipo=otro_nivel, nivel=OTxt])]]))
-    ;   \+ recomendable_en(Nivel, Perfil, Carrera, _),
-        findall(M, motivo(Perfil, Carrera, M), Motivos),
-        motivos_a_json_prolog(Motivos, MotivosJson),
-        responder_json(json([motivos=MotivosJson]))
+%! responder_areas(+In, -Out) is det.
+responder_areas(In, Out) :-
+    (   get_dict(nivel, In, NivelTexto)
+    ->  (   nivel_desde_texto(NivelTexto, Nivel) -> true
+        ;   throw(error_entrada(nivel_desconocido, NivelTexto))
+        )
+    ;   throw(error_entrada(nivel_desconocido, null))
+    ),
+    (   get_dict(perfil, In, JsonPerfil)
+    ->  perfil_json_a_pares(JsonPerfil, Perfil)
+    ;   Perfil = []
+    ),
+    mejores_areas(Perfil, Nivel, Dos),
+    pares_ids(Dos, Ids),
+    areas_estado(Nivel, Areas),
+    Out = _{areas:Areas, mejores:Ids}.
+
+% pares_ids(+[Pt-Area,...], -[IdTexto,...]) det.
+pares_ids([], []).
+pares_ids([_-A|R], [Txt|Ids]) :-
+    atom_a_string(A, Txt),
+    pares_ids(R, Ids).
+
+% areas_estado(+Nivel, -[{id,estado},...]) det.
+areas_estado(Nivel, Estados) :-
+    findall(A, (carrera(C), area(C, A)), Todas),
+    list_to_set(Todas, Unicas),
+    findall(_{id:ATxt, estado:Estado},
+            (   member(A, Unicas),
+                atom_a_string(A, ATxt),
+                (   area_con_carreras(Nivel, A) -> Estado = "disponible"
+                ;   Estado = "no_disponible"
+                ) ),
+            Estados).
+% -----------------------------------------------------------------------------
+% 6.4 responder_recomendar  ({nivel,areas,perfil,expectativas} -> {ranking,vacio})
+% -----------------------------------------------------------------------------
+
+%! responder_recomendar(+In, -Out) is det.
+%  Lanza error_entrada(Codigo, Rasgo) ante entrada inválida.
+responder_recomendar(In, Out) :-
+    (   get_dict(nivel, In, NivelTexto)
+    ->  (   nivel_desde_texto(NivelTexto, Nivel) -> true
+        ;   throw(error_entrada(nivel_desconocido, NivelTexto))
+        )
+    ;   throw(error_entrada(nivel_desconocido, null))
+    ),
+    (   get_dict(perfil, In, JsonPerfil)
+    ->  perfil_json_a_pares(JsonPerfil, Perfil)
+    ;   Perfil = []
+    ),
+    (   get_dict(expectativas, In, JsonExps)
+    ->  expectativas_json_a_lista(JsonExps, Exps)
+    ;   Exps = []
+    ),
+    (   length(Exps, N), N > 2 -> throw(error_entrada(demasiadas_expectativas, null))
+    ;   true
+    ),
+    (   get_dict(areas, In, JsonAreas)
+    ->  areas_json_a_lista(JsonAreas, Areas)
+    ;   Areas = []
+    ),
+    ranking(Nivel, Perfil, Exps, Orden),
+    (   Orden = [] -> Vacio = true, Ranking = []
+    ;   Vacio = false,
+        filtrar_por_areas(Areas, Orden, OrdenF),
+        top3(OrdenF, Top),
+        resultados_json(Top, Perfil, Nivel, Ranking)
+    ),
+    Out = _{ranking:Ranking, vacio:Vacio}.
+
+% areas_json_a_lista(+Json, -[AreaAtom]) det.
+areas_json_a_lista([], []).
+areas_json_a_lista([Texto|R], [A|Rs]) :-
+    member(A, [ingenieria, informatica_datos, exactas_tierra, vida_agropecuarias,
+               salud_deporte, sociales_humanidades, economia_gestion,
+               arquitectura_diseno, educacion]),
+    atom_a_string(A, Txt),
+    Txt = Texto,
+    areas_json_a_lista(R, Rs).
+
+% filtrar_por_areas(+Areas, +Orden, -Filtrado) det.
+filtrar_por_areas([], Orden, Orden).
+filtrar_por_areas(Areas, Orden, Filtrado) :-
+    findall(Elem,
+            (   member(Elem, Orden),
+                Elem = _-C,
+                carrera_en_areas(Areas, C) ),
+            Filtrado).
+
+% resultados_json(+Top, +Perfil, +Nivel, -Json) det.
+resultados_json([], _, _, []).
+resultados_json([resultado(C, Afin, Emp)|R], P, Nivel,
+                [_{carrera:CTxt, afinidad:ATxt, empate:ETxt, familia:FTxt,
+                  evidencias:Evid, avisos:Avis}|J]) :-
+    atom_a_string(C, CTxt),
+    afinidad_a_texto(Afin, ATxt),
+    (   Emp = true -> ETxt = true ; ETxt = false ),
+    familia_de(C, F),
+    atom_a_string(F, FTxt),
+    probar(recomendable_en(Nivel, P, C, _N), Prueba),
+    evidencias(Prueba, Evid),
+    avisos_carrera(P, C, Avis0),
+    avisos_a_json(Avis0, Avis),
+    resultados_json(R, P, Nivel, J).
+
+% -----------------------------------------------------------------------------
+% 6.4 responder_por_que_no  ({nivel,perfil,carrera} -> {motivos})
+% -----------------------------------------------------------------------------
+
+%! responder_por_que_no(+In, -Out) is det.
+responder_por_que_no(In, Out) :-
+    (   get_dict(nivel, In, NivelTexto)
+    ->  (   nivel_desde_texto(NivelTexto, Nivel) -> true
+        ;   throw(error_entrada(nivel_desconocido, NivelTexto))
+        )
+    ;   throw(error_entrada(nivel_desconocido, null))
+    ),
+    (   get_dict(perfil, In, JsonPerfil)
+    ->  perfil_json_a_pares(JsonPerfil, Perfil)
+    ;   Perfil = []
+    ),
+    (   get_dict(carrera, In, CarreraTexto)
+    ->  (   carrera_desde_texto(CarreraTexto, C) -> true
+        ;   throw(error_entrada(carrera_desconocida, CarreraTexto))
+        )
+    ;   throw(error_entrada(carrera_desconocida, null))
+    ),
+    (   por_que_no_nivel(Nivel, Perfil, C, Motivos)
+    ->  motivos_a_json(Motivos, Mj)
+    ;   Mj = []
+    ),
+    Out = _{motivos:Mj}.
+
+% -----------------------------------------------------------------------------
+% 6.4 responder_afines  ({carrera} -> {afines:[{carrera,nivel}]})
+% -----------------------------------------------------------------------------
+
+%! responder_afines(+In, -Out) is det.
+responder_afines(In, Out) :-
+    (   get_dict(carrera, In, CarreraTexto)
+    ->  (   carrera_desde_texto(CarreraTexto, C) -> true
+        ;   throw(error_entrada(carrera_desconocida, CarreraTexto))
+        )
+    ;   throw(error_entrada(carrera_desconocida, null))
+    ),
+    findall(_{carrera:ATxt, nivel:NTxt},
+            (   afin_otro_nivel(C, Afin),
+                nivel_estudio(Afin, Niv),
+                atom_a_string(Afin, ATxt),
+                atom_a_string(Niv, NTxt) ),
+            Afines),
+    Out = _{afines:Afines}.
+% -----------------------------------------------------------------------------
+% Capa HTTP fina
+% -----------------------------------------------------------------------------
+
+%! atender(+Pred, +Request) is det.
+%  CORS, lectura del cuerpo JSON, llamada a la capa pura y respuesta.
+%  El segundo catch de responder_error/1 es intencional: cualquier error que no
+%  sea error_entrada se trata como peticion_invalida (400), nunca 500.
+atender(Pred, Request) :-
+    cors_enable(Request, [methods([post])]),
+    (   memberchk(method(options), Request)
+    ->  true
+    ;   catch(procesar(Pred, Request), Error, responder_error(Error))
     ).
 
-motivos_a_json_prolog([], []).
-motivos_a_json_prolog([vetada(R)|Resto], [{tipo:=vetada, rasgo:=RTxt}|Json]) :-
-    atom_string(RTxt, R), motivos_a_json_prolog(Resto, Json).
-motivos_a_json_prolog([falta(R, Estado)|Resto], [{tipo:=falta, rasgo:=RTxt, estado:=ETxt}|Json]) :-
-    atom_string(RTxt, R), estado_a_texto(Estado, ETxt), motivos_a_json_prolog(Resto, Json).
+procesar(Pred, Request) :-
+    http_read_json_dict(Request, In),
+    (   call(Pred, In, Out)
+    ->  reply_json_dict(Out)
+    ;   throw(error_entrada(peticion_invalida, null))
+    ).
+
+%  Corte VERDE: una vez que coincide error_entrada/2 no hace falta probar el
+%  catch-all responder_error/1 (cualquier otro error -> 400 peticion_invalida).
+responder_error(error_entrada(Codigo, Rasgo)) :- !,
+    reply_json_dict(_{error:Codigo, rasgo:Rasgo}, [status(400)]).
+responder_error(_) :-
+    reply_json_dict(_{error:peticion_invalida, rasgo:null}, [status(400)]).
 
 % -----------------------------------------------------------------------------
-% 9. RUTA: POST /api/afines
+% Registro de rutas y arranque (SRV-15: rutas resueltas junto al archivo)
 % -----------------------------------------------------------------------------
 
-%! afines_handler(+Request) is det.
-%  Entrada: {carrera}.  Salida: {afines:[{carrera,nivel}]}.
-afines_handler(Request) :-
-    leer_json(Request, Obj),
-    dict_get(Obj, carrera, CarreraTexto),
-    atom_string(CarreraAtom, CarreraTexto),
-    findall(json([carrera:=ATxt, nivel:=NTxt]),
-            (   afin_otro_nivel(CarreraAtom, Afin),
-                nivel_estudio(Afin, Niv),
-                atom_string(ATxt, Afin),
-                atom_string(NTxt, Niv) ),
-            Afines),
-    responder_json(json([afines=Afines])).
+:- http_handler('/api/areas',      atender(responder_areas),      [methods([post, options])]).
+:- http_handler('/api/recomendar', atender(responder_recomendar), [methods([post, options])]).
+:- http_handler('/api/por-que-no', atender(responder_por_que_no), [methods([post, options])]).
+:- http_handler('/api/afines',     atender(responder_afines),     [methods([post, options])]).
 
-% short: el handler de afines filtra por nivel_estudio para no mezclar niveles.
-
+% DECISIÓN DEL AUTOR (D11): verificar que swipl -g "iniciar(8080)" prolog/servidor.pl
+% mantiene vivo el proceso. Si termina, usar initialization(main, main) o bucle de espera.

@@ -117,7 +117,7 @@ tres_primeras(Orden, Cs) :-
     pairs_values(Orden, Todas),
     toma(3, Todas, Cs).
 
-toma(0, _, []) :- !.                 % corte verde: solo evita una cláusula más
+toma(0, _, []) :- !.                 % corte rojo: sin él toma(0,[a,b],R) da también [a]
 toma(_, [], []) :- !.                % corte verde: lista agotada
 toma(N, [X|Xs], [X|Ys]) :-
     N1 is N - 1,
@@ -188,4 +188,258 @@ test(ca08_por_que_no_nivel_otro_nivel,
 test(ca10_veto_sin_responder_no_descarta, true) :-
     \+ descartada([empatia-5,trato_personas-5,salud-5], medicina, _).
 
+% CA-04: el único motivo es el veto.
+test(ca04_motivo_veto, true(M == [vetada(entornos_clinicos)])) :-
+    por_que_no([empatia-5, trato_personas-5, salud-5, entornos_clinicos-1],
+               medicina, M).
+
+% Guarda del corte ROJO de por_que_no_nivel/4: una sola respuesta.
+test(ca08_una_sola_respuesta, true(L == [[otro_nivel(ipu)]])) :-
+    findall(M, por_que_no_nivel(ciclo_corto, [logica-5], medicina, M), L).
+
+% RF-21 / tarea 3.1: las evidencias salen de la prueba de probar/2.
+test(ca03_evidencias, true(E == [logica-5, tecnologia-5])) :-
+    P = [logica-5, tecnologia-5],
+    probar(recomendable(P, computacion, media), Prueba),
+    evidencias(Prueba, E0),
+    msort(E0, E).
+
+% RF-24: afines del otro nivel (ver EXP-3).
+test(afin_ciclo_a_ipu, all(A == [enfermeria_lic])) :-
+    afin_otro_nivel(enfermeria_ts, A).
+test(afin_ipu_a_ciclo, all(A == [anestesia_ts, neurofisiologia_ts])) :-
+    afin_otro_nivel(medicina, A).
+test(afin_educacion_no_es_otro_nivel, fail) :-
+    afin_otro_nivel(matematica, _).     % educ_matematica también es IPU
+
 :- end_tests(explicacion).
+
+
+% =============================================================================
+% Fase A — Nuevas pruebas (deben fallar al principio donde el código no cumple)
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% avisos : CA-10 y RF-15  (guía §3.2)
+% -----------------------------------------------------------------------------
+:- begin_tests(avisos).
+
+% CA-10: rasgo de veto SIN responder -> no se descarta y hay aviso.
+test(veto_sin_responder_avisa, true(A == [veto_sin_responder(programar)])) :-
+    P = [logica-5, abstraccion-5, tecnologia-5],
+    recomendable(P, computacion, alta),
+    avisos_carrera(P, computacion, A).
+
+% Error detectado en la revisión: responder 3 NO es «sin responder».
+test(veto_respondido_con_3_no_avisa, true(A == [])) :-
+    P = [logica-5, abstraccion-5, tecnologia-5, programar-3],
+    recomendable(P, computacion, alta),
+    avisos_carrera(P, computacion, A).
+
+test(veto_rechazado_descarta, fail) :-
+    recomendable([logica-5, abstraccion-5, tecnologia-5, programar-1],
+                 computacion, _).
+
+:- end_tests(avisos).
+
+% -----------------------------------------------------------------------------
+% validacion : CA-07, RF-10, RF-11  (guía §3.3)
+% -----------------------------------------------------------------------------
+:- begin_tests(validacion).
+
+test(cero,         true(R == error(fuera_de_rango, logica)))    :- valida_perfil([logica-0], R).
+test(seis,         true(R == error(fuera_de_rango, logica)))    :- valida_perfil([logica-6], R).
+test(texto,        true(R == error(no_numerico, logica)))       :- valida_perfil([logica-abc], R).
+test(desconocido,  true(R == error(rasgo_desconocido, foo)))    :- valida_perfil([foo-3], R).
+test(repetido,     true(R == error(rasgo_repetido, logica)))    :- valida_perfil([logica-3, logica-4], R).
+test(valido,       true(R == perfil([logica-5, tecnologia-4]))) :- valida_perfil([logica-5, tecnologia-4], R).
+
+test(tres_expectativas, true(R == error(demasiadas_expectativas, []))) :-
+    valida_expectativas([investigar, crear, ayudar], R).
+test(expectativa_desconocida, true(R == error(expectativa_desconocida, volar))) :-
+    valida_expectativas([volar], R).
+test(expectativas_validas, true(R == expectativas([crear, ayudar]))) :-
+    valida_expectativas([crear, ayudar], R).
+
+% Guarda de los cortes ROJOS de valida_par/3: una sola respuesta.
+test(valida_par_determinista, true(L == [error(fuera_de_rango, logica)])) :-
+    findall(E, valida_par(logica, 9, E), L).
+
+% Conversión segura de texto (VAL-3, RNF-09): sin crear átomos de texto libre.
+test(rasgo_desde_texto_ok, true(R == logica)) :- rasgo_desde_texto("logica", R).
+test(rasgo_desde_texto_no, fail) :- rasgo_desde_texto("no_existe_xyz", _).
+test(nivel_desde_texto_ok, true(N == ciclo_corto)) :- nivel_desde_texto("ciclo_corto", N).
+test(nivel_desde_texto_no, fail) :- nivel_desde_texto("doctorado", _).
+
+:- end_tests(validacion).
+
+% -----------------------------------------------------------------------------
+% areas : CA-11, RF-05, RF-06  (guía §3.4)
+% -----------------------------------------------------------------------------
+:- begin_tests(areas).
+
+% CA-11
+test(ca11_ingenieria_no_disponible_en_ciclo_corto, fail) :-
+    area_con_carreras(ciclo_corto, ingenieria).
+test(salud_disponible_en_ciclo_corto) :-
+    area_con_carreras(ciclo_corto, salud_deporte).
+
+% area_con_carreras/2 debe ser semidet (ARE-1): una sola solución.
+test(area_con_carreras_semidet, true(N == 1)) :-
+    findall(x, area_con_carreras(ipu, salud_deporte), L), length(L, N).
+
+% mejores_areas/3 devuelve como máximo 2 áreas, solo disponibles en el nivel,
+% y una sola entrada por área (sin duplicados).
+test(mejores_max_dos, true(N =< 2)) :-
+    mejores_areas([salud-5, tecnologia-5, sociedad-4], ipu, Dos),
+    length(Dos, N).
+test(mejores_solo_disponibles, true(Todas == [])) :-
+    mejores_areas([tecnologia-5, salud-5], ciclo_corto, Dos),
+    findall(A, (member(_-A, Dos), \+ area_con_carreras(ciclo_corto, A)), Todas).
+test(mejores_sin_duplicados, true(L == S)) :-
+    mejores_areas([salud-5, tecnologia-5], ipu, Dos),
+    findall(A, member(_-A, Dos), L), sort(L, S).
+
+:- end_tests(areas).
+
+% -----------------------------------------------------------------------------
+% ranking_extra : RF-18, RF-19, RNF-02  (guía §3.5)
+% -----------------------------------------------------------------------------
+:- begin_tests(ranking_extra).
+
+% RNF-02: ninguna carrera repetida.
+test(sin_duplicados) :-
+    ranking(ipu, [logica-5, abstraccion-5, tecnologia-5, teoria_matematica-5,
+                  empatia-5, trato_personas-5, salud-5], [], Orden),
+    findall(C, member(_-C, Orden), L),
+    sort(L, S),                       % sort/2 elimina repetidos
+    length(L, N), length(S, N).       % misma longitud = no había repetidos
+
+% RF-18: como máximo 3 resultados.
+test(top3_maximo_tres, true(N =< 3)) :-
+    ranking(ipu, [logica-5, abstraccion-5, tecnologia-5, teoria_matematica-5,
+                  empatia-5, trato_personas-5, salud-5], [], Orden),
+    top3(Orden, Top), length(Top, N).
+
+% Empate real: matematica y educ_matematica tienen la misma clave.
+test(top3_marca_empate) :-
+    ranking(ipu, [logica-5, abstraccion-5, teoria_matematica-5], [], Orden),
+    top3(Orden, Top),
+    memberchk(resultado(matematica, alta, true), Top),
+    memberchk(resultado(educ_matematica, alta, true), Top).
+
+% Sin empate: una sola carrera -> empate = false.
+test(top3_sin_empate, true(Top == [resultado(computacion, alta, false)])) :-
+    ranking(ipu, [logica-5, abstraccion-5, tecnologia-5], [], Orden),
+    top3(Orden, Top).
+
+% RF-19: familia.
+test(familia_salud, true(F == cuidados_clinicos)) :- familia_de(medicina, F).
+test(familia_deriva, true(F == matematica))       :- familia_de(educ_matematica, F).
+test(familia_propia, true(F == computacion))      :- familia_de(computacion, F).
+
+:- end_tests(ranking_extra).
+
+% -----------------------------------------------------------------------------
+% cortes : pruebas de los cortes de primeros/3  (guía §3.6)
+% -----------------------------------------------------------------------------
+:- begin_tests(cortes).
+% primeros(0, ...) tiene un corte ROJO: sin él daría también [a,b].
+test(primeros_cero, true(L == [[]])) :- findall(R, primeros(0, [a,b], R), L).
+test(primeros_normal, true(R == [a,b])) :- primeros(2, [a,b,c], R).
+test(primeros_corto, true(R == [a])) :- primeros(5, [a], R).
+:- end_tests(cortes).
+
+% -----------------------------------------------------------------------------
+% servidor : pruebas de la API (capa pura, sin HTTP)  (guía §6.6)
+% -----------------------------------------------------------------------------
+:- begin_tests(servidor).
+
+% Entradas inválidas -> error_entrada(Codigo, _), nunca excepción genérica.
+test(rasgo_desconocido, throws(error_entrada(rasgo_desconocido, _))) :-
+    responder_recomendar(_{nivel:"ipu", areas:[], expectativas:[],
+                           perfil:[_{rasgo:"no_existe", valor:3}]}, _).
+test(fuera_de_rango, throws(error_entrada(fuera_de_rango, _))) :-
+    responder_recomendar(_{nivel:"ipu", areas:[], expectativas:[],
+                           perfil:[_{rasgo:"logica", valor:0}]}, _).
+test(texto_como_valor, throws(error_entrada(no_numerico, _))) :-
+    responder_recomendar(_{nivel:"ipu", areas:[], expectativas:[],
+                           perfil:[_{rasgo:"logica", valor:"abc"}]}, _).
+test(rasgo_repetido, throws(error_entrada(rasgo_repetido, _))) :-
+    responder_recomendar(_{nivel:"ipu", areas:[], expectativas:[],
+                           perfil:[_{rasgo:"logica", valor:3},
+                                   _{rasgo:"logica", valor:4}]}, _).
+test(tres_expectativas, throws(error_entrada(demasiadas_expectativas, _))) :-
+    responder_recomendar(_{nivel:"ipu", areas:[], perfil:[],
+                           expectativas:["crear","ayudar","investigar"]}, _).
+test(nivel_desconocido, throws(error_entrada(nivel_desconocido, _))) :-
+    responder_areas(_{nivel:"doctorado", perfil:[]}, _).
+
+% CA-01: perfil vacío.
+test(ca01_vacio) :-
+    responder_recomendar(_{nivel:"ipu", areas:[], expectativas:[], perfil:[]}, Out),
+    Out.vacio == true, Out.ranking == [].
+
+% CA-02 con evidencias reales (sin porcentajes).
+test(ca02_recomienda_computacion) :-
+    responder_recomendar(_{nivel:"ipu", areas:[], expectativas:[],
+         perfil:[_{rasgo:"logica",valor:5}, _{rasgo:"abstraccion",valor:5},
+                 _{rasgo:"tecnologia",valor:5}]}, Out),
+    Out.vacio == false,
+    [C|_] = Out.ranking,
+    C.carrera == "computacion", C.afinidad == "alta", C.empate == false,
+    \+ get_dict(porcentaje, C, _),
+    C.evidencias \== [].
+
+% CA-10: aviso de veto sin responder.
+test(ca10_aviso) :-
+    responder_recomendar(_{nivel:"ipu", areas:[], expectativas:[],
+         perfil:[_{rasgo:"logica",valor:5}, _{rasgo:"abstraccion",valor:5},
+                 _{rasgo:"tecnologia",valor:5}]}, Out),
+    [C|_] = Out.ranking,
+    C.avisos = [_{tipo:"veto_sin_responder", rasgo:"programar"}].
+
+% CA-11 vía API.
+test(ca11_ingenieria_no_disponible) :-
+    responder_areas(_{nivel:"ciclo_corto", perfil:[]}, Out),
+    member(A, Out.areas), A.id == "ingenieria", !,
+    A.estado == "no_disponible".
+
+% Máximo 3 y mejores = solo ids.
+test(max_tres) :-
+    responder_recomendar(_{nivel:"ipu", areas:[], expectativas:[],
+         perfil:[_{rasgo:"logica",valor:5}, _{rasgo:"abstraccion",valor:5},
+                 _{rasgo:"tecnologia",valor:5}, _{rasgo:"teoria_matematica",valor:5},
+                 _{rasgo:"empatia",valor:5}, _{rasgo:"trato_personas",valor:5},
+                 _{rasgo:"salud",valor:5}]}, Out),
+    length(Out.ranking, N), N =< 3.
+test(mejores_solo_ids) :-
+    responder_areas(_{nivel:"ipu", perfil:[_{rasgo:"salud",valor:5}]}, Out),
+    forall(member(X, Out.mejores), string(X)).
+
+% CA-08 vía API.
+test(ca08_otro_nivel) :-
+    responder_por_que_no(_{nivel:"ciclo_corto", perfil:[], carrera:"medicina"}, Out),
+    Out.motivos = [_{tipo:"otro_nivel", valor:"ipu"}].
+
+% Carrera inexistente -> 400.
+test(carrera_desconocida, throws(error_entrada(carrera_desconocida, _))) :-
+    responder_por_que_no(_{nivel:"ipu", perfil:[], carrera:"no_existe"}, _).
+
+% Carrera recomendable -> motivos vacíos (no falla).
+test(recomendable_sin_motivos) :-
+    responder_por_que_no(
+        _{nivel:"ipu", carrera:"computacion",
+          perfil:[_{rasgo:"logica",valor:5}, _{rasgo:"abstraccion",valor:5},
+                  _{rasgo:"tecnologia",valor:5}]}, Out),
+    Out.motivos == [].
+
+% Afines: matematica no tiene afín del otro nivel; medicina sí (ciclo corto).
+test(afines_matematica_vacio) :-
+    responder_afines(_{carrera:"matematica"}, Out), Out.afines == [].
+test(afines_medicina) :-
+    responder_afines(_{carrera:"medicina"}, Out),
+    Out.afines \== [],                               % evita que forall pase por vacío
+    forall(member(A, Out.afines), A.nivel == "ciclo_corto").
+
+:- end_tests(servidor).
