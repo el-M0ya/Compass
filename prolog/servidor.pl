@@ -45,7 +45,10 @@ iniciar(Puerto) :-
     http_handler('/api/recomendar', atender(responder_recomendar), [methods([post, options])]),
     http_handler('/api/por-que-no', atender(responder_por_que_no), [methods([post, options])]),
     http_handler('/api/afines',     atender(responder_afines),     [methods([post, options])]),
-    http_server(http_dispatch, [port(Puerto)]).
+    http_server(http_dispatch, [port(Puerto)]),
+    % Mantener el hilo principal vivo para que el servidor no termine.
+    thread_create((repeat, sleep(60), fail), _, []),
+    thread_join(_, _).
 % -----------------------------------------------------------------------------
 % Capa pura — helpers de conversión JSON <-> Prolog (RNF-09)
 % -----------------------------------------------------------------------------
