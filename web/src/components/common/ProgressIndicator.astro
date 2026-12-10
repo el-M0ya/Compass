@@ -1,0 +1,53 @@
+---
+// Brújula — Indicador de progreso compartido
+// Prop: pasoActivo (1 | 2 | 3 | 4)
+import { getTranslations } from '../../i18n/index.ts';
+const T = getTranslations();
+const questionnaire = T.questionnaire;
+
+const { pasoActivo = 1 } = Astro.props;
+
+const estaCompletado = (paso: number) => paso < pasoActivo;
+const estaActivo = (paso: number) => paso === pasoActivo;
+
+const pasos = [
+  { numero: 1, texto: questionnaire.step1 },
+  { numero: 2, texto: questionnaire.step2 },
+  { numero: 3, texto: questionnaire.step3 },
+  { numero: 4, texto: questionnaire.step4 },
+];
+---
+
+<section aria-label="Progreso del proceso" class="border-b border-border bg-surface-card">
+  <div class="mx-auto max-w-[1120px] px-4 py-4 sm:px-6">
+    <ol class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+      {pasos.map((paso) => {
+        const completado = estaCompletado(paso.numero);
+        const activo = estaActivo(paso.numero);
+        const badgeClase = completado
+          ? 'bg-success-container text-on-success-container'
+          : activo
+          ? 'bg-primary text-on-primary'
+          : 'bg-surface-muted text-on-surface-muted';
+        const labelClase = completado
+          ? 'text-on-surface'
+          : activo
+          ? 'text-primary-dark'
+          : 'text-text-secondary';
+        const icono = completado ? 'check' : String(paso.numero);
+        return (
+          <li class="flex items-center gap-2.5">
+            <span
+              class={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-label text-label-sm ${badgeClase}`}
+            >
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">
+                {icono}
+              </span>
+            </span>
+            <span class={`font-label text-label-md ${labelClase}`}>{paso.texto}</span>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</section>

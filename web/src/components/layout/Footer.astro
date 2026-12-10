@@ -1,0 +1,21 @@
+---
+// Brújula — Footer compartido
+// Prop: textoPie (varía ligeramente entre index y resultados)
+import { getTranslations } from '../../i18n/index.ts';
+const T = getTranslations();
+const common = T.common;
+
+const { textoPie = common.catalog } = Astro.props;
+---
+
+<footer class="border-t border-border bg-surface-card">
+  <div class="mx-auto flex max-w-[1120px] flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-6 sm:px-6">
+    <div class="flex items-center gap-2">
+      <span class="font-headline text-title-md text-primary-dark">{common.appName}</span>
+      <span class="font-body text-body-sm text-text-secondary"
+        >· {common.tagline}</span
+      >
+    </div>
+    <p class="font-body text-body-sm text-text-secondary">{textoPie}</p>
+  </div>
+</footer>

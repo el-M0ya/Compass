@@ -1,0 +1,147 @@
+---
+// Brújula — Layout compartido
+// Envuelve <html><head> + <body> con Tailwind CDN, fuentes, iconos y estilos globales.
+// Cada página inserta su contenido en <slot/> y sus scripts en <slot name="scripts"/>.
+
+const { title } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config" data-stitch-original-src="6e10cb00b04d1812===../../tailwind.config.js">
+      /** @type {import('tailwindcss').Config} */
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              primary: '#2563EB',
+              'on-primary': '#FFFFFF',
+              'primary-dark': '#173B70',
+              'on-primary-dark': '#FFFFFF',
+              'primary-light': '#EFF6FF',
+              'on-primary-light': '#173B70',
+              surface: '#F8FAFC',
+              'on-surface': '#172033',
+              'surface-card': '#FFFFFF',
+              'on-surface-card': '#172033',
+              'surface-muted': '#F1F5F9',
+              'on-surface-muted': '#475569',
+              'text-secondary': '#64748B',
+              border: '#E2E8F0',
+              'border-strong': '#CBD5E1',
+              success: '#16A34A',
+              'on-success': '#002109',
+              'success-container': '#DCFCE7',
+              'on-success-container': '#005320',
+              error: '#DC2626',
+              'on-error': '#FFFFFF',
+              'error-container': '#FEE2E2',
+              'on-error-container': '#93000B',
+              warning: '#D97706',
+              'on-warning': '#2F1500',
+              'warning-container': '#FEF3C7',
+              'on-warning-container': '#6E3900',
+            },
+            borderRadius: {
+              sm: '6px',
+              DEFAULT: '8px',
+              md: '12px',
+              lg: '16px',
+              xl: '20px',
+              full: '9999px',
+            },
+            spacing: {
+              'gutter-xs': '4px',
+              'gutter-sm': '8px',
+              'gutter-md': '16px',
+              'gutter-lg': '24px',
+              'gutter-xl': '32px',
+              section: '64px',
+              'page-margin': '24px',
+            },
+            fontFamily: {
+              display: ['"Manrope"', 'sans-serif'],
+              headline: ['"Manrope"', 'sans-serif'],
+              title: ['"Manrope"', 'sans-serif'],
+              body: ['"Inter"', 'sans-serif'],
+              label: ['"Inter"', 'sans-serif'],
+            },
+            fontSize: {
+              'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.02em', fontWeight: '700' }],
+              'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '700' }],
+              'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.015em', fontWeight: '700' }],
+              'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.01em', fontWeight: '700' }],
+              'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '-0.005em', fontWeight: '600' }],
+              'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+              'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+              'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+              'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.01em', fontWeight: '500' }],
+              'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+            },
+            transitionDuration: {
+              'state-change': '150ms',
+              'surface-enter': '220ms',
+              'surface-exit': '150ms',
+            },
+            transitionDelay: {
+              'state-change': '0ms',
+              'surface-enter': '0ms',
+              'surface-exit': '0ms',
+            },
+            transitionTimingFunction: {
+              'state-change': 'ease-out',
+              'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+              'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+            },
+          },
+        },
+      };
+      if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+      rel="stylesheet"
+    />
+    <style is:global>
+      .material-symbols-outlined {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-surface text-on-surface font-body antialiased">
+    <div class="min-h-screen flex flex-col">
+      <slot />
+    </div>
+    <slot name="scripts" />
+  </body>
+</html>
