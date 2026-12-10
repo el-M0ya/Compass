@@ -20,6 +20,7 @@
 :- use_module(library(http/thread_httpd)).
 :- use_module(library(http/http_dispatch)).
 :- use_module(library(http/http_json)).
+:- use_module(library(http/http_cors)).
 :- use_module(library(lists)).
 
 % Cargar el motor completo si este archivo se ejecuta solo.
@@ -294,10 +295,13 @@ responder_afines(In, Out) :-
 %  El segundo catch de responder_error/1 es intencional: cualquier error que no
 %  sea error_entrada se trata como peticion_invalida (400), nunca 500.
 atender(Pred, Request) :-
+    catch(atender_seguro(Pred, Request), Error, responder_error(Error)).
+
+atender_seguro(Pred, Request) :-
     cors_enable(Request, [methods([post])]),
     (   memberchk(method(options), Request)
     ->  true
-    ;   catch(procesar(Pred, Request), Error, responder_error(Error))
+    ;   procesar(Pred, Request)
     ).
 
 procesar(Pred, Request) :-
