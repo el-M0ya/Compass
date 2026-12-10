@@ -145,6 +145,16 @@ const common = T.common;
       </div>
     </section>
 
+    <!-- Indicador discreto de estado del servidor Prolog -->
+    <div id="estado-servidor" class="estado-servidor estado-descubriendo" role="status" aria-live="polite">
+      <span class="estado-punto" aria-hidden="true"></span>
+      <span id="estado-texto" class="estado-texto">Comprobando conexión…</span>
+      <button id="btn-reintentar" class="estado-boton" type="button">Reintentar</button>
+    </div>
+    <p id="estado-instruccion" class="estado-instruccion hidden" aria-live="polite">
+      Inicia el motor con <code>swipl -g &quot;iniciar(8080)&quot; prolog/servidor.pl</code> desde la carpeta del proyecto.
+    </p>
+
     <!-- Selección del nivel de estudio -->
     <section
       id="seleccion-nivel"
@@ -389,4 +399,133 @@ const common = T.common;
   <Footer textoPie={common.catalog} />
 
   <script src="../scripts/index.js"></script>
+
+  <style is:global>
+    :root {
+      --estado-fondo-conectado: #DCFCE7;
+      --estado-texto-conectado: #005320;
+      --estado-punto-conectado: #15803d;
+      --estado-fondo-sinconexion: #F1F5F9;
+      --estado-texto-sinconexion: #475569;
+      --estado-punto-sinconexion: #94a3b8;
+      --estado-fondo-error: #FEE2E2;
+      --estado-texto-error: #93000B;
+      --estado-punto-error: #dc2626;
+    }
+    .estado-servidor {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      font: 600 0.875rem/1.25rem "Inter", sans-serif;
+      max-width: fit-content;
+      margin: 0 1rem 1rem 1rem;
+    }
+    .estado-punto {
+      display: inline-block;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .estado-texto { white-space: nowrap; }
+    .estado-boton {
+      margin-left: auto;
+      padding: 0.125rem 0.5rem;
+      font-size: 0.8125rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 0.25rem;
+      background: transparent;
+      color: inherit;
+    }
+    .estado-boton:hover { opacity: 0.8; }
+    .estado-instruccion {
+      margin: 0 1rem 1rem 1rem;
+      font-size: 0.875rem;
+      line-height: 1.4;
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      max-width: 42rem;
+      white-space: normal;
+    }
+    .estado-instruccion code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8125rem;
+    }
+    .estado-conectado {
+      background: var(--estado-fondo-conectado);
+      color: var(--estado-texto-conectado);
+    }
+    .estado-conectado .estado-punto { background: var(--estado-punto-conectado); }
+    .estado-sinconexion {
+      background: var(--estado-fondo-sinconexion);
+      color: var(--estado-texto-sinconexion);
+    }
+    .estado-sinconexion .estado-punto { background: var(--estado-punto-sinconexion); }
+    .estado-error {
+      background: var(--estado-fondo-error);
+      color: var(--estado-texto-error);
+    }
+    .estado-error .estado-punto { background: var(--estado-punto-error); }
+    .estado-descubriendo {
+      background: var(--estado-fondo-sinconexion);
+      color: var(--estado-texto-sinconexion);
+    }
+    .estado-descubriendo .estado-punto { background: var(--estado-punto-sinconexion); }
+  </style>
+
+  <script>
+    (function () {
+      const API_URL = 'http://localhost:8080/api/areas';
+      const BODY = { nivel: 'ipu', perfil: [] };
+      const TIMEOUT = 2000;
+
+      const cont = document.getElementById('estado-servidor');
+      const texto = document.getElementById('estado-texto');
+      const btn = document.getElementById('btn-reintentar');
+      const instr = document.getElementById('estado-instruccion');
+
+      function setEstado(clase, mensaje, mostrarInstr) {
+        cont.className = 'estado-servidor ' + clase;
+        texto.textContent = mensaje;
+        instr.style.display = mostrarInstr ? 'block' : 'none';
+      }
+
+      async function comprobar() {
+        const ctrl = new AbortController();
+        const temporizador = setTimeout(() => ctrl.abort(), TIMEOUT);
+        try {
+          const respuesta = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(BODY),
+            signal: ctrl.signal,
+          });
+          clearTimeout(temporizador);
+          if (respuesta.ok) {
+            try {
+              await respuesta.json();
+              setEstado('estado-conectado', 'Conectado', false);
+            } catch {
+              setEstado('estado-error', 'Error del servidor', true);
+            }
+          } else {
+            setEstado('estado-error', 'Error del servidor', true);
+          }
+        } catch (e) {
+          clearTimeout(temporizador);
+          setEstado('estado-sinconexion', 'Sin conexión', true);
+        }
+      }
+
+      btn.addEventListener('click', function () {
+        btn.disabled = true;
+        comprobar().finally(function () { btn.disabled = false; });
+      });
+
+      comprobar();
+    })();
+  </script>
 </Layout>

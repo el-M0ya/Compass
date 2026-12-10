@@ -47,8 +47,8 @@ iniciar(Puerto) :-
     http_handler('/api/afines',     atender(responder_afines),     [methods([post, options])]),
     http_server(http_dispatch, [port(Puerto)]),
     % Mantener el hilo principal vivo para que el servidor no termine.
-    thread_create((repeat, sleep(60), fail), _, []),
-    thread_join(_, _).
+    thread_create((repeat, sleep(60), fail), WaitThread, []),
+    thread_join(WaitThread, _).
 % -----------------------------------------------------------------------------
 % Capa pura — helpers de conversión JSON <-> Prolog (RNF-09)
 % -----------------------------------------------------------------------------
