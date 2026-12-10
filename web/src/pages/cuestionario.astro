@@ -4,873 +4,636 @@
 // Astro + Tailwind vía CDN + JavaScript nativo
 // Preguntas importadas de web/src/data/preguntas.json (subtarea 4.2)
 // Estado en sessionStorage con try/catch (conforme Agents.md §6)
+// Textos externalizados mediante i18n
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/layout/Header.astro';
+import Footer from '../components/layout/Footer.astro';
+import ProgressIndicator from '../components/common/ProgressIndicator.astro';
+import { getTranslations } from '../i18n/index.ts';
+const T = getTranslations();
+const questionnaire = T.questionnaire;
+const common = T.common;
 ---
 
-<!DOCTYPE html>
-<html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cuestionario de orientación — Brújula</title>
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script id="tailwind-config">
-      globalThis.tailwind = globalThis.tailwind || {};
-      globalThis.tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              primary: '#2563EB',
-              'on-primary': '#FFFFFF',
-              'primary-dark': '#173B70',
-              'on-primary-dark': '#FFFFFF',
-              'primary-light': '#EFF6FF',
-              'on-primary-light': '#173B70',
-              surface: '#F8FAFC',
-              'on-surface': '#172033',
-              'surface-card': '#FFFFFF',
-              'on-surface-card': '#172033',
-              'surface-muted': '#F1F5F9',
-              'on-surface-muted': '#475569',
-              'text-secondary': '#64748B',
-              border: '#E2E8F0',
-              'border-strong': '#CBD5E1',
-              success: '#16A34A',
-              'on-success': '#002109',
-              'success-container': '#DCFCE7',
-              'on-success-container': '#005320',
-              error: '#DC2626',
-              'on-error': '#FFFFFF',
-              'error-container': '#FEE2E2',
-              'on-error-container': '#93000B',
-              warning: '#D97706',
-              'on-warning': '#2F1500',
-              'warning-container': '#FEF3C7',
-              'on-warning-container': '#6E3900',
-            },
-            borderRadius: {
-              sm: '6px',
-              DEFAULT: '8px',
-              md: '12px',
-              lg: '16px',
-              xl: '20px',
-              full: '9999px',
-            },
-            spacing: {
-              'gutter-xs': '4px',
-              'gutter-sm': '8px',
-              'gutter-md': '16px',
-              'gutter-lg': '24px',
-              'gutter-xl': '32px',
-              section: '64px',
-              'page-margin': '24px',
-            },
-            fontFamily: {
-              display: ['"Manrope"', 'sans-serif'],
-              headline: ['"Manrope"', 'sans-serif'],
-              title: ['"Manrope"', 'sans-serif'],
-              body: ['"Inter"', 'sans-serif'],
-              label: ['"Inter"', 'sans-serif'],
-            },
-            fontSize: {
-              'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.02em', fontWeight: '700' }],
-              'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '700' }],
-              'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.015em', fontWeight: '700' }],
-              'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.01em', fontWeight: '700' }],
-              'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '-0.005em', fontWeight: '600' }],
-              'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
-              'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
-              'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
-              'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
-              'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
-              'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.01em', fontWeight: '500' }],
-              'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
-            },
-            transitionDuration: {
-              'state-change': '150ms',
-              'surface-enter': '220ms',
-              'surface-exit': '150ms',
-            },
-            transitionDelay: {
-              'state-change': '0ms',
-              'surface-enter': '0ms',
-              'surface-exit': '0ms',
-            },
-            transitionTimingFunction: {
-              'state-change': 'ease-out',
-              'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
-              'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
-            },
-          },
-        },
-      };
-      if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
-    </script>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
-      rel="stylesheet"
-    />
-    <style>
-      .material-symbols-outlined {
-        display: inline-block;
-        width: 1em;
-        height: 1em;
-        line-height: 1 !important;
-        box-sizing: content-box;
-        overflow: hidden;
-        white-space: nowrap;
-        direction: ltr;
-        vertical-align: middle;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          transition-duration: 0.01ms !important;
-          animation-duration: 0.01ms !important;
-          scroll-behavior: auto !important;
-        }
-      }
-    </style>
-  </head>
-  <body class="bg-surface text-on-surface font-body antialiased">
-    <div class="min-h-screen flex flex-col">
-      <!-- Encabezado consistente -->
-      <header class="sticky top-0 z-30 border-b border-border bg-surface-card">
-        <div class="mx-auto flex max-w-[1120px] items-center justify-between px-4 py-4 sm:px-6">
-          <a
-            href="/"
-            class="inline-flex items-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded"
+<Layout title={questionnaire.title}>
+  <Header variant="questionnaire" nivel="ipu" />
+
+  <div style="display: none" data-translations={JSON.stringify({ questionnaire, common, errors: T.errors })}></div>
+
+  <!-- Indicador de progreso -->
+  <ProgressIndicator pasoActivo={1} />
+
+  <!-- Contenido principal -->
+  <main
+    class="flex-1 mx-auto w-full max-w-[1120px] px-4 py-8 sm:px-6 sm:py-10 flex flex-col gap-8"
+  >
+    <!-- Mensaje contextual -->
+    <div
+      role="status"
+      class="flex items-start gap-3 rounded-md border border-border bg-primary-light px-4 py-3 text-on-primary-light"
+    >
+      <span
+        class="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5"
+        aria-hidden="true"
+        >info</span
+      >
+      <span class="font-body text-body-sm flex-1">
+        {questionnaire.infoMessage}
+      </span>
+    </div>
+
+    <!-- Selector rápido de fase y nivel -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"
+    >
+      <div
+        class="inline-flex rounded-md border border-border bg-surface-card p-1 gap-1"
+        role="tablist"
+        aria-label="Fases del cuestionario"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-phase="1"
+          class="phase-tab rounded px-4 py-2 font-label text-label-md bg-primary text-on-primary transition-colors duration-state-change"
+        >
+          {questionnaire.phaseTab1}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-phase="2"
+          class="phase-tab rounded px-4 py-2 font-label text-label-md text-text-secondary hover:text-on-surface transition-colors duration-state-change"
+        >
+          {questionnaire.phaseTab2}
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-label text-label-sm text-text-secondary">
+          {questionnaire.levelView}
+        </span>
+        <button
+          type="button"
+          data-level-toggle="ipu"
+          class="level-toggle-btn rounded-full px-3 py-1 font-label text-label-sm bg-primary-light text-on-primary-light border border-primary"
+        >
+          {questionnaire.levelIpu}
+        </button>
+        <button
+          type="button"
+          data-level-toggle="ciclo_corto"
+          class="level-toggle-btn rounded-full px-3 py-1 font-label text-label-sm bg-surface-card text-text-secondary border border-border"
+        >
+          {questionnaire.levelCicloCorto}
+        </button>
+      </div>
+    </div>
+
+    <!-- FASE 1: EXPLORACIÓN DE ÁREAS DE INTERÉS -->
+    <section id="fase-1" class="flex flex-col gap-6">
+      <div class="flex flex-col gap-2">
+        <h1 class="font-headline text-headline-lg text-primary-dark">
+          {questionnaire.fase1Title}
+        </h1>
+        <p class="font-body text-body-md text-text-secondary max-w-prose">
+          {questionnaire.fase1Desc}
+        </p>
+      </div>
+
+      <!-- Principales opciones identificadas por /api/areas -->
+      <div
+        id="mejores-areas-banner"
+        class="rounded-lg border border-border bg-surface-card p-5 flex flex-col gap-3"
+      >
+        <div class="flex items-center gap-2">
+          <span
+            class="material-symbols-outlined text-title-md text-primary"
+            aria-hidden="true"
+            >auto_awesome</span
           >
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 28 28"
-              fill="none"
-              aria-hidden="true"
-              class="shrink-0"
-            >
-              <circle cx="14" cy="14" r="12.5" stroke="#173B70" stroke-width="1.75"></circle>
-              <path
-                d="M14 4.5V7M14 21V23.5M4.5 14H7M21 14H23.5"
-                stroke="#64748B"
-                stroke-width="1.5"
-                stroke-linecap="round"
-              ></path>
-              <polygon points="14,7.5 16.5,14 14,12.5 11.5,14" fill="#2563EB"></polygon>
-              <polygon points="14,20.5 16.5,14 14,15.5 11.5,14" fill="#173B70"></polygon>
-              <circle cx="14" cy="14" r="1.25" fill="#FFFFFF"></circle>
-            </svg>
-            <span class="font-headline text-headline-sm text-primary-dark">Brújula</span>
-          </a>
-          <div class="flex items-center gap-4">
-            <span
-              id="header-nivel-pill"
-              class="hidden sm:inline-flex items-center rounded-full bg-primary-light px-3 py-1 font-label text-label-sm text-on-primary-light"
-            >
-              Nivel: IPU
-            </span>
-            <a
-              href="/"
-              class="inline-flex items-center gap-1.5 font-label text-label-md text-text-secondary transition-colors duration-state-change hover:text-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded px-2 py-1"
-            >
-              <span class="material-symbols-outlined text-body-md" aria-hidden="true"
-                >restart_alt</span
-              >
-              <span>Volver al inicio</span>
-            </a>
-          </div>
+          <h2 class="font-headline text-headline-sm text-primary-dark">
+            {questionnaire.bannerTitle}
+          </h2>
         </div>
-      </header>
+        <p class="font-body text-body-sm text-text-secondary">
+          {questionnaire.bannerDesc}
+        </p>
+        <div id="mejores-areas-lista" class="flex flex-wrap gap-2"></div>
+      </div>
 
-      <!-- Indicador de progreso -->
-      <section
-        aria-label="Progreso del proceso"
-        class="border-b border-border bg-surface-card"
+      <!-- Cuadrícula de las 9 áreas del sistema -->
+      <div
+        id="areas-grid"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 items-stretch"
+      ></div>
+
+      <!-- Navegación Fase 1 -->
+      <div
+        class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-border"
       >
-        <div class="mx-auto max-w-[1120px] px-4 py-5 sm:px-6">
-          <ol class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            <li class="flex items-center gap-2.5">
-              <span
-                class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-container font-label text-label-sm text-on-success-container"
-              >
-                <span
-                  class="material-symbols-outlined text-body-sm"
-                  aria-hidden="true"
-                  >check</span
-                >
-              </span>
-              <span class="font-label text-label-md text-on-surface">1. Selección del nivel</span>
-            </li>
-            <li
-              id="step-2-indicator"
-              class="flex items-center gap-2.5"
-            >
-              <span
-                class="step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary font-label text-label-sm text-on-primary"
-              >
-                2
-              </span>
-              <span class="step-label font-label text-label-md text-primary-dark"
-                >2. Exploración de áreas</span
-              >
-            </li>
-            <li
-              id="step-3-indicator"
-              class="flex items-center gap-2.5"
-            >
-              <span
-                class="step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted font-label text-label-sm text-on-surface-muted"
-              >
-                3
-              </span>
-              <span class="step-label font-label text-label-md text-text-secondary"
-                >3. Cuestionario de afinidades</span
-              >
-            </li>
-            <li class="flex items-center gap-2.5">
-              <span
-                class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted font-label text-label-sm text-on-surface-muted"
-              >
-                4
-              </span>
-              <span class="font-label text-label-md text-text-secondary">4. Resultados</span>
-            </li>
-          </ol>
+        <a
+          href="/"
+          class="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface-card px-5 py-3 font-label text-label-lg text-primary-dark transition-colors duration-state-change hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
+            >arrow_back</span
+          >
+          <span>{common.previous}</span>
+        </a>
+        <button
+          id="btn-ir-fase-2"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span>{questionnaire.buttonContinue}</span>
+          <span
+            class="material-symbols-outlined text-body-lg"
+            aria-hidden="true"
+            >arrow_forward</span
+          >
+        </button>
+      </div>
+    </section>
+
+    <!-- FASE 2: CUESTIONARIO DE LA PROPIA ÁREA + EXPECTATIVAS -->
+    <section
+      id="fase-2"
+      class="hidden flex-col gap-6"
+    >
+      <div class="flex flex-col gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            id="area-activa-badge"
+            class="inline-flex items-center rounded-full bg-primary-light px-3 py-1 font-label text-label-sm text-on-primary-light"
+          >
+            {questionnaire.fase2AreaBadge}
+          </span>
         </div>
-      </section>
+        <h1 class="font-headline text-headline-lg text-primary-dark">
+          {questionnaire.fase2Title}
+        </h1>
+        <p class="font-body text-body-md text-text-secondary max-w-prose">
+          {questionnaire.fase2Desc}
+        </p>
+      </div>
 
-      <!-- Contenido principal -->
-      <main
-        class="flex-1 mx-auto w-full max-w-[1120px] px-4 py-8 sm:px-6 sm:py-10 flex flex-col gap-8"
+      <!-- Nota de área sin cuestionario (Economía y Gestión, Arquitectura y Diseño) -->
+      <div
+        id="area-sin-cuestionario-aviso"
+        class="hidden rounded-md border border-border bg-primary-light px-4 py-3 text-on-primary-light"
       >
-        <!-- Mensaje contextual -->
+        <p class="font-body text-body-sm">
+          {questionnaire.areaSinCuestionario}
+        </p>
+      </div>
+
+      <!-- Tarjetas de preguntas (cargadas desde preguntas.json) -->
+      <div id="preguntas-lista" class="flex flex-col gap-5"></div>
+
+      <!-- Pregunta de expectativas (máximo 2 opciones) -->
+      <article
+        class="rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-5"
+      >
+        <div class="flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-primary">
+            {questionnaire.expectativasLabel}
+          </span>
+          <h2 class="font-headline text-headline-md text-on-surface">
+            {questionnaire.expectativasTitle}
+          </h2>
+          <p class="font-body text-body-sm text-text-secondary">
+            {questionnaire.expectativasDesc}
+          </p>
+        </div>
+
         <div
-          role="status"
-          class="flex items-start gap-3 rounded-md border border-border bg-primary-light px-4 py-3 text-on-primary-light"
+          id="expectativas-error"
+          role="alert"
+          class="hidden items-start gap-2.5 rounded-md border border-border bg-error-container px-4 py-3 text-on-error-container"
         >
           <span
-            class="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5"
+            class="material-symbols-outlined text-title-md shrink-0"
             aria-hidden="true"
-            >info</span
+            >error</span
           >
-          <span class="font-body text-body-sm flex-1">
-            Vamos paso a paso. Tus respuestas nos ayudarán a identificar carreras que podrían interesarte.
+          <span class="font-body text-body-sm">
+            {questionnaire.expectativasError}
           </span>
         </div>
 
-        <!-- Selector rápido de fase y nivel -->
-        <div
-          class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" id="expectativas-lista"></div>
+      </article>
+
+      <!-- Alerta de error de API -->
+      <div
+        id="api-error-banner"
+        role="alert"
+        class="hidden items-start gap-3 rounded-md border border-border bg-error-container px-4 py-3 text-on-error-container"
+      >
+        <span
+          class="material-symbols-outlined text-title-md shrink-0 mt-0.5"
+          aria-hidden="true"
+          >error</span
         >
-          <div
-            class="inline-flex rounded-md border border-border bg-surface-card p-1 gap-1"
-            role="tablist"
-            aria-label="Fases del cuestionario"
+        <span id="api-error-text" class="font-body text-body-sm flex-1"></span>
+      </div>
+
+      <!-- Navegación Fase 2 -->
+      <div
+        class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-border"
+      >
+        <div class="flex items-center gap-4">
+          <button
+            id="btn-volver-fase-1"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface-card px-5 py-3 font-label text-label-lg text-primary-dark transition-colors duration-state-change hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected="true"
-              data-phase="1"
-              class="phase-tab rounded px-4 py-2 font-label text-label-md bg-primary text-on-primary transition-colors duration-state-change"
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
+              >arrow_back</span
             >
-              Fase 1: Áreas de interés
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected="false"
-              data-phase="2"
-              class="phase-tab rounded px-4 py-2 font-label text-label-md text-text-secondary hover:text-on-surface transition-colors duration-state-change"
-            >
-              Fase 2: Preguntas y expectativas
-            </button>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="font-label text-label-sm text-text-secondary">Vista de nivel:</span>
-            <button
-              type="button"
-              data-level-toggle="ipu"
-              class="level-toggle-btn rounded-full px-3 py-1 font-label text-label-sm bg-primary-light text-on-primary-light border border-primary"
-            >
-              IPU
-            </button>
-            <button
-              type="button"
-              data-level-toggle="ciclo_corto"
-              class="level-toggle-btn rounded-full px-3 py-1 font-label text-label-sm bg-surface-card text-text-secondary border border-border"
-            >
-              Ciclo Corto
-            </button>
-          </div>
+            <span>{common.previous}</span>
+          </button>
+          <a
+            href="/"
+            class="font-label text-label-md text-text-secondary hover:text-primary-dark px-2 py-1"
+          >
+            {common.cancelAndBack}
+          </a>
         </div>
 
-        <!-- FASE 1: EXPLORACIÓN DE ÁREAS DE INTERÉS -->
-        <section id="fase-1" class="flex flex-col gap-6">
-          <div class="flex flex-col gap-2">
-            <h1 class="font-headline text-headline-lg text-primary-dark">
-              Exploración de áreas de interés
-            </h1>
-            <p class="font-body text-body-md text-text-secondary max-w-prose">
-              Selecciona directamente el área que te interesa explorar o revisa las principales opciones identificadas para tu perfil.
-            </p>
-          </div>
-
-          <!-- Principales opciones identificadas por /api/areas -->
-          <div
-            id="mejores-areas-banner"
-            class="rounded-lg border border-border bg-surface-card p-5 flex flex-col gap-3"
-          >
-            <div class="flex items-center gap-2">
-              <span
-                class="material-symbols-outlined text-title-md text-primary"
-                aria-hidden="true"
-                >auto_awesome</span
-              >
-              <h2 class="font-headline text-headline-sm text-primary-dark">
-                Principales opciones identificadas
-              </h2>
-            </div>
-            <p class="font-body text-body-sm text-text-secondary">
-              De acuerdo con la exploración inicial de tu perfil, estas dos áreas destacan como punto de partida:
-            </p>
-            <div id="mejores-areas-lista" class="flex flex-wrap gap-2"></div>
-          </div>
-
-          <!-- Cuadrícula de las 9 áreas del sistema -->
-          <div
-            id="areas-grid"
-            class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 items-stretch"
-          ></div>
-
-          <!-- Navegación Fase 1 -->
-          <div
-            class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-border"
-          >
-            <a
-              href="/"
-              class="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface-card px-5 py-3 font-label text-label-lg text-primary-dark transition-colors duration-state-change hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
-                >arrow_back</span
-              >
-              <span>Anterior</span>
-            </a>
-            <button
-              id="btn-ir-fase-2"
-              type="button"
-              class="inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <span>Continuar</span>
-              <span
-                class="material-symbols-outlined text-body-lg"
-                aria-hidden="true"
-                >arrow_forward</span
-              >
-            </button>
-          </div>
-        </section>
-
-        <!-- FASE 2: CUESTIONARIO DE LA PROPIA ÁREA + EXPECTATIVAS -->
-        <section
-          id="fase-2"
-          class="hidden flex-col gap-6"
+        <button
+          id="btn-ver-resultados"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <div class="flex flex-col gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span
-                id="area-activa-badge"
-                class="inline-flex items-center rounded-full bg-primary-light px-3 py-1 font-label text-label-sm text-on-primary-light"
-              >
-                Área: Informática y Datos
-              </span>
-            </div>
-            <h1 class="font-headline text-headline-lg text-primary-dark">
-              Cuestionario de afinidades
-            </h1>
-            <p class="font-body text-body-md text-text-secondary max-w-prose">
-              Valora del 1 al 5 qué tanto se ajusta cada enunciado a ti. Si no tienes suficiente seguridad, elige "No sé".
-            </p>
-          </div>
-
-          <!-- Nota de área sin cuestionario (Economía y Gestión, Arquitectura y Diseño) -->
-          <div
-            id="area-sin-cuestionario-aviso"
-            class="hidden rounded-md border border-border bg-primary-light px-4 py-3 text-on-primary-light"
+          <span>{questionnaire.buttonVerResultados}</span>
+          <span
+            class="material-symbols-outlined text-body-lg"
+            aria-hidden="true"
+            >arrow_forward</span
           >
-            <p class="font-body text-body-sm">
-              Esta área no requiere cuestionario específico adicional. Puedes continuar directamente con tus expectativas para ver las carreras disponibles.
-            </p>
-          </div>
+        </button>
+      </div>
+    </section>
+  </main>
 
-          <!-- Tarjetas de preguntas (cargadas desde preguntas.json) -->
-          <div id="preguntas-lista" class="flex flex-col gap-5"></div>
+  <Footer textoPie={common.catalog} />
 
-          <!-- Pregunta de expectativas (máximo 2 opciones) -->
-          <article
-            class="rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-5"
-          >
-            <div class="flex flex-col gap-1.5">
-              <span class="font-label text-label-sm text-primary">Expectativas profesionales</span>
-              <h2 class="font-headline text-headline-md text-on-surface">
-                ¿Qué esperas lograr principalmente en tu futuro desempeño?
-              </h2>
-              <p class="font-body text-body-sm text-text-secondary">
-                Puedes seleccionar hasta dos opciones.
-              </p>
-            </div>
+  <script>
+    (function () {
+      const API_BASE_URL = 'http://localhost:8080';
+      const STORAGE_KEY = 'brujula_estado';
 
-            <div
-              id="expectativas-error"
-              role="alert"
-              class="hidden items-start gap-2.5 rounded-md border border-border bg-error-container px-4 py-3 text-on-error-container"
-            >
-              <span
-                class="material-symbols-outlined text-title-md shrink-0"
-                aria-hidden="true"
-                >error</span
-              >
-              <span class="font-body text-body-sm">
-                Solo puedes seleccionar un máximo de dos expectativas. Desmarca una opción para elegir otra.
-              </span>
-            </div>
+      const translations = JSON.parse(document.querySelector('[data-translations]').dataset.translations);
+      const API_ERROR_MESSAGES = translations.errors;
 
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" id="expectativas-lista"></div>
-          </article>
+      const AREAS = [
+        { id: 'ingenieria', nombre: 'Ingeniería', icono: 'precision_manufacturing', cicloCorto: true },
+        { id: 'informatica_datos', nombre: 'Informática y Datos', icono: 'memory', cicloCorto: true },
+        { id: 'ciencias_exactas', nombre: 'Ciencias Exactas y de la Tierra', icono: 'public', cicloCorto: false },
+        { id: 'ciencias_vida', nombre: 'Ciencias de la Vida y Agropecuarias', icono: 'eco', cicloCorto: true },
+        { id: 'salud_deporte', nombre: 'Salud y Deporte', icono: 'medical_services', cicloCorto: true },
+        { id: 'ciencias_sociales', nombre: 'Ciencias Sociales y Humanidades', icono: 'menu_book', cicloCorto: false },
+        { id: 'economia_gestion', nombre: 'Economía y Gestión', icono: 'analytics', cicloCorto: true },
+        { id: 'arquitectura_diseno', nombre: 'Arquitectura y Diseño', icono: 'architecture', cicloCorto: false },
+        { id: 'educacion', nombre: 'Educación', icono: 'school', cicloCorto: true }
+      ];
 
-          <!-- Alerta de error de API -->
-          <div
-            id="api-error-banner"
-            role="alert"
-            class="hidden items-start gap-3 rounded-md border border-border bg-error-container px-4 py-3 text-on-error-container"
-          >
-            <span
-              class="material-symbols-outlined text-title-md shrink-0 mt-0.5"
-              aria-hidden="true"
-              >error</span
-            >
-            <span id="api-error-text" class="font-body text-body-sm flex-1"></span>
-          </div>
+      const EXPECTATIVAS = [
+        { exp: 'investigar', texto: 'Investigar', icono: 'science' },
+        { exp: 'crear', texto: 'Crear', icono: 'design_services' },
+        { exp: 'ayudar', texto: 'Ayudar', icono: 'volunteer_activism' },
+        { exp: 'mejorar_organizaciones', texto: 'Mejorar organizaciones', icono: 'corporate_fare' }
+      ];
 
-          <!-- Navegación Fase 2 -->
-          <div
-            class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-4 border-t border-border"
-          >
-            <div class="flex items-center gap-4">
-              <button
-                id="btn-volver-fase-1"
-                type="button"
-                class="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface-card px-5 py-3 font-label text-label-lg text-primary-dark transition-colors duration-state-change hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
-                  >arrow_back</span
-                >
-                <span>Anterior</span>
-              </button>
-              <a
-                href="/"
-                class="font-label text-label-md text-text-secondary hover:text-primary-dark px-2 py-1"
-              >
-                Cancelar y volver al inicio
-              </a>
-            </div>
+      const AREAS_SIN_CUESTIONARIO = ['economia_gestion', 'arquitectura_diseno'];
 
-            <button
-              id="btn-ver-resultados"
-              type="button"
-              class="inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span>Ver mis resultados</span>
-              <span
-                class="material-symbols-outlined text-body-lg"
-                aria-hidden="true"
-                >arrow_forward</span
-              >
-            </button>
-          </div>
-        </section>
-      </main>
+      let state = {
+        nivel: 'ipu',
+        fase: 1,
+        areaSeleccionada: 'informatica_datos',
+        respuestas: {},
+        expectativas: []
+      };
 
-      <!-- Footer discreto consistente -->
-      <footer class="border-t border-border bg-surface-card">
-        <div class="mx-auto flex max-w-[1120px] flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-6 sm:px-6">
-          <div class="flex items-center gap-2">
-            <span class="font-headline text-title-md text-primary-dark">Brújula</span>
-            <span class="font-body text-body-sm text-text-secondary"
-              >· Sistema experto de orientación vocacional</span
-            >
-          </div>
-          <p class="font-body text-body-sm text-text-secondary">
-            Catálogo de 115 carreras de educación superior en La Habana.
-          </p>
-        </div>
-      </footer>
-    </div>
-
-    <script>
-      (function () {
-        const API_BASE_URL = 'http://localhost:8080';
-        const STORAGE_KEY = 'brujula_estado';
-
-        const AREAS = [
-          { id: 'ingenieria', nombre: 'Ingeniería', icono: 'precision_manufacturing', cicloCorto: true },
-          { id: 'informatica_datos', nombre: 'Informática y Datos', icono: 'memory', cicloCorto: true },
-          { id: 'ciencias_exactas', nombre: 'Ciencias Exactas y de la Tierra', icono: 'public', cicloCorto: false },
-          { id: 'ciencias_vida', nombre: 'Ciencias de la Vida y Agropecuarias', icono: 'eco', cicloCorto: true },
-          { id: 'salud_deporte', nombre: 'Salud y Deporte', icono: 'medical_services', cicloCorto: true },
-          { id: 'ciencias_sociales', nombre: 'Ciencias Sociales y Humanidades', icono: 'menu_book', cicloCorto: false },
-          { id: 'economia_gestion', nombre: 'Economía y Gestión', icono: 'analytics', cicloCorto: true },
-          { id: 'arquitectura_diseno', nombre: 'Arquitectura y Diseño', icono: 'architecture', cicloCorto: false },
-          { id: 'educacion', nombre: 'Educación', icono: 'school', cicloCorto: true }
-        ];
-
-        const EXPECTATIVAS = [
-          { exp: 'investigar', texto: 'Investigar', icono: 'science' },
-          { exp: 'crear', texto: 'Crear', icono: 'design_services' },
-          { exp: 'ayudar', texto: 'Ayudar', icono: 'volunteer_activism' },
-          { exp: 'mejorar_organizaciones', texto: 'Mejorar organizaciones', icono: 'corporate_fare' }
-        ];
-
-        const AREAS_SIN_CUESTIONARIO = ['economia_gestion', 'arquitectura_diseno'];
-
-        const API_ERROR_MESSAGES = {
-          fuera_de_rango: 'Uno de los valores ingresados está fuera de la escala permitida (1 a 5).',
-          no_numerico: 'Se detectó una respuesta con formato no válido.',
-          rasgo_desconocido: 'Uno de los rasgos enviados no es reconocido por el sistema.',
-          rasgo_repetido: 'Se detectó un rasgo duplicado en tu perfil.',
-          demasiadas_expectativas: 'Solo puedes seleccionar hasta dos expectativas.'
-        };
-
-        let state = {
-          nivel: 'ipu',
-          fase: 1,
-          areaSeleccionada: 'informatica_datos',
-          respuestas: {},
-          expectativas: []
-        };
-
-        function readState() {
-          try {
-            const raw = sessionStorage.getItem(STORAGE_KEY);
-            return raw ? JSON.parse(raw) : {};
-          } catch (e) {
-            return {};
-          }
+      function readState() {
+        try {
+          const raw = sessionStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
         }
+      }
 
-        function writeState(patch) {
-          try {
-            const current = readState();
-            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
-          } catch (e) {}
-        }
+      function writeState(patch) {
+        try {
+          const current = readState();
+          sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+        } catch (e) {}
+      }
 
-        function persist() {
-          writeState(state);
-        }
+      function persist() {
+        writeState(state);
+      }
 
-        function renderAreas() {
-          const grid = document.getElementById('areas-grid');
-          grid.innerHTML = '';
-          const nivel = state.nivel;
-          AREAS.forEach((area) => {
-            const disponible = nivel === 'ipu' || area.cicloCorto;
-            const isSelected = state.areaSeleccionada === area.id && disponible;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.disabled = !disponible;
-            if (!disponible) {
-              btn.setAttribute('aria-disabled', 'true');
-              btn.className = 'text-left h-full rounded-lg border border-border bg-surface-muted p-5 opacity-60 cursor-not-allowed flex flex-col justify-between gap-4';
-              btn.innerHTML = `
-                <div class="flex items-start justify-between gap-3">
-                  <span class="material-symbols-outlined text-headline-md text-on-surface-muted" aria-hidden="true">${area.icono}</span>
-                  <span class="rounded-full border border-border-strong bg-surface-card px-2.5 py-0.5 font-label text-label-sm text-on-surface-muted">No disponible</span>
-                </div>
-                <h3 class="font-headline text-title-md text-on-surface-muted">${area.nombre}</h3>
-              `;
-            } else {
-              btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-              btn.className = isSelected
-                ? 'text-left h-full rounded-lg border-2 border-primary bg-primary-light p-5 shadow-sm flex flex-col justify-between gap-4 transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-                : 'text-left h-full rounded-lg border border-border bg-surface-card p-5 shadow-sm flex flex-col justify-between gap-4 transition-colors duration-state-change hover:border-primary hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
-              btn.innerHTML = `
-                <div class="flex items-start justify-between gap-3">
-                  <span class="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">${area.icono}</span>
-                  ${isSelected ? '<span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">check_circle</span>' : ''}
-                </div>
-                <h3 class="font-headline text-title-md ${isSelected ? 'text-primary-dark' : 'text-on-surface'}">${area.nombre}</h3>
-              `;
-              btn.addEventListener('click', () => {
-                state.areaSeleccionada = area.id;
-                persist();
-                renderAreas();
-                updateAreaBadge();
-              });
-            }
-            grid.appendChild(btn);
-          });
-        }
-
-        function renderMejoresAreas() {
-          const lista = document.getElementById('mejores-areas-lista');
-          lista.innerHTML = '';
-          fetch(`${API_BASE_URL}/api/areas`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nivel: state.nivel, perfil: [] })
-          })
-            .then((res) => {
-              if (!res.ok) throw new Error('Error al consultar áreas');
-              return res.json();
-            })
-            .then((data) => {
-              (data.mejores || []).forEach((id) => {
-                const area = AREAS.find((a) => a.id === id);
-                if (!area) return;
-                const chip = document.createElement('span');
-                chip.className = 'inline-flex items-center gap-1.5 rounded-full bg-primary-light px-3.5 py-1.5 font-label text-label-md text-on-primary-light';
-                chip.innerHTML = `<span class="material-symbols-outlined text-body-sm" aria-hidden="true">${area.icono}</span>${area.nombre}`;
-                lista.appendChild(chip);
-              });
-            })
-            .catch(() => {
-              // Silencioso en vista previa sin backend
-            });
-        }
-
-        function updateAreaBadge() {
-          const badge = document.getElementById('area-activa-badge');
-          const areaObj = AREAS.find((a) => a.id === state.areaSeleccionada) || AREAS[0];
-          badge.textContent = 'Área: ' + areaObj.nombre;
-          const noQuiz = AREAS_SIN_CUESTIONARIO.includes(state.areaSeleccionada);
-          document.getElementById('area-sin-cuestionario-aviso').classList.toggle('hidden', !noQuiz);
-          document.getElementById('preguntas-lista').classList.toggle('hidden', noQuiz);
-          renderPreguntas();
-          renderExpectativas();
-        }
-
-        function renderPreguntas() {
-          const container = document.getElementById('preguntas-lista');
-          container.innerHTML = '';
-          const area = state.areaSeleccionada;
-          const preguntas = (window.PREGUNTAS_DATA && window.PREGUNTAS_DATA[area]) || [];
-          if (preguntas.length === 0) return;
-          preguntas.forEach((preg, idx) => {
-            const currentVal = state.respuestas[preg.rasgo];
-            const numStr = String(idx + 1).padStart(2, '0');
-            const card = document.createElement('article');
-            card.className = 'rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-5';
-            const statusBadge = currentVal === null
-              ? '<span class="rounded-full bg-surface-muted px-3 py-1 font-label text-label-sm text-on-surface-muted">Marcado: No sé</span>'
-              : (currentVal >= 1 && currentVal <= 5
-                ? `<span class="rounded-full bg-primary-light px-3 py-1 font-label text-label-sm text-on-primary-light">Valor: ${currentVal}</span>`
-                : '<span class="rounded-full border border-border px-3 py-1 font-label text-label-sm text-text-secondary">Sin responder</span>');
-            card.innerHTML = `
-              <div class="flex items-center justify-between gap-3">
-                <span class="font-label text-label-sm text-primary">Pregunta ${numStr}</span>
-                ${statusBadge}
-              </div>
-              <h2 class="font-headline text-headline-sm text-on-surface">${preg.texto}</h2>
-              <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-                <div class="grid grid-cols-5 gap-2 flex-1" role="radiogroup" aria-label="Escala del 1 al 5 para ${preg.rasgo}">
-                  ${[1, 2, 3, 4, 5].map((val) => {
-                    const active = currentVal === val;
-                    return `<button type="button" data-rasgo="${preg.rasgo}" data-val="${val}" aria-checked="${active}" role="radio" class="scale-btn min-h-[44px] rounded-md border font-label text-label-lg transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${active ? 'border-2 border-primary bg-primary text-on-primary' : 'border-border bg-surface text-on-surface hover:border-primary hover:bg-primary-light'}">${val}</button>`;
-                  }).join('')}
-                </div>
-                <button type="button" data-rasgo="${preg.rasgo}" data-val="nose" aria-pressed="${currentVal === null}" class="nose-btn min-h-[44px] rounded-md border px-4 py-2 font-label text-label-md transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${currentVal === null ? 'border-2 border-primary-dark bg-surface-muted text-primary-dark' : 'border-dashed border-border-strong bg-surface-card text-text-secondary hover:bg-surface-muted'}">
-                  No sé
-                </button>
-              </div>
-            `;
-            container.appendChild(card);
-          });
-          container.querySelectorAll('.scale-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              state.respuestas[btn.dataset.rasgo] = Number(btn.dataset.val);
-              persist();
-              renderPreguntas();
-            });
-          });
-          container.querySelectorAll('.nose-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              state.respuestas[btn.dataset.rasgo] = null;
-              persist();
-              renderPreguntas();
-            });
-          });
-        }
-
-        function renderExpectativas() {
-          const lista = document.getElementById('expectativas-lista');
-          lista.innerHTML = '';
-          EXPECTATIVAS.forEach((exp) => {
-            const selected = state.expectativas.includes(exp.exp);
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.dataset.exp = exp.exp;
-            btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
-            btn.className = `exp-card text-left rounded-md border p-4 flex items-center justify-between gap-3 transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? 'border-2 border-primary bg-primary-light' : 'border-border bg-surface-card hover:border-primary hover:bg-primary-light'}`;
+      function renderAreas() {
+        const grid = document.getElementById('areas-grid');
+        grid.innerHTML = '';
+        const nivel = state.nivel;
+        AREAS.forEach((area) => {
+          const disponible = nivel === 'ipu' || area.cicloCorto;
+          const isSelected = state.areaSeleccionada === area.id && disponible;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !disponible;
+          if (!disponible) {
+            btn.setAttribute('aria-disabled', 'true');
+            btn.className = 'text-left h-full rounded-lg border border-border bg-surface-muted p-5 opacity-60 cursor-not-allowed flex flex-col justify-between gap-4';
             btn.innerHTML = `
-              <div class="flex items-center gap-3">
-                <span class="material-symbols-outlined text-headline-sm text-primary" aria-hidden="true">${exp.icono}</span>
-                <span class="font-label text-label-lg text-on-surface">${exp.texto}</span>
+              <div class="flex items-start justify-between gap-3">
+                <span class="material-symbols-outlined text-headline-md text-on-surface-muted" aria-hidden="true">${area.icono}</span>
+                <span class="rounded-full border border-border-strong bg-surface-card px-2.5 py-0.5 font-label text-label-sm text-on-surface-muted">${questionnaire.noDisponible}</span>
               </div>
-              <span class="exp-check material-symbols-outlined text-title-md text-primary ${selected ? '' : 'hidden'}" aria-hidden="true">check_circle</span>
+              <h3 class="font-headline text-title-md text-on-surface-muted">${area.nombre}</h3>
+            `;
+          } else {
+            btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            btn.className = isSelected
+              ? 'text-left h-full rounded-lg border-2 border-primary bg-primary-light p-5 shadow-sm flex flex-col justify-between gap-4 transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+              : 'text-left h-full rounded-lg border border-border bg-surface-card p-5 shadow-sm flex flex-col justify-between gap-4 transition-colors duration-state-change hover:border-primary hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+            btn.innerHTML = `
+              <div class="flex items-start justify-between gap-3">
+                <span class="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">${area.icono}</span>
+                ${isSelected ? '<span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">check_circle</span>' : ''}
+              </div>
+              <h3 class="font-headline text-title-md ${isSelected ? 'text-primary-dark' : 'text-on-surface'}">${area.nombre}</h3>
             `;
             btn.addEventListener('click', () => {
-              const idx = state.expectativas.indexOf(exp.exp);
-              const expError = document.getElementById('expectativas-error');
-              if (idx > -1) {
-                state.expectativas.splice(idx, 1);
-                expError.classList.add('hidden');
-                expError.classList.remove('flex');
-              } else {
-                if (state.expectativas.length >= 2) {
-                  expError.classList.remove('hidden');
-                  expError.classList.add('flex');
-                  return;
-                }
-                state.expectativas.push(exp.exp);
-                expError.classList.add('hidden');
-                expError.classList.remove('flex');
-              }
+              state.areaSeleccionada = area.id;
               persist();
-              renderExpectativas();
+              renderAreas();
+              updateAreaBadge();
             });
-            lista.appendChild(btn);
-          });
-        }
-
-        function setPhase(phaseNum) {
-          state.fase = phaseNum;
-          const f1 = document.getElementById('fase-1');
-          const f2 = document.getElementById('fase-2');
-          const s2 = document.getElementById('step-2-indicator');
-          const s3 = document.getElementById('step-3-indicator');
-          document.querySelectorAll('.phase-tab').forEach((tab) => {
-            const active = Number(tab.dataset.phase) === phaseNum;
-            tab.setAttribute('aria-selected', active ? 'true' : 'false');
-            tab.className = active
-              ? 'phase-tab rounded px-4 py-2 font-label text-label-md bg-primary text-on-primary transition-colors duration-state-change'
-              : 'phase-tab rounded px-4 py-2 font-label text-label-md text-text-secondary hover:text-on-surface transition-colors duration-state-change';
-          });
-          if (phaseNum === 1) {
-            f1.classList.remove('hidden'); f1.classList.add('flex');
-            f2.classList.add('hidden'); f2.classList.remove('flex');
-            s2.querySelector('.step-badge').className = 'step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary font-label text-label-sm text-on-primary';
-            s3.querySelector('.step-badge').className = 'step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted font-label text-label-sm text-on-surface-muted';
-          } else {
-            f1.classList.add('hidden'); f1.classList.remove('flex');
-            f2.classList.remove('hidden'); f2.classList.add('flex');
-            s2.querySelector('.step-badge').className = 'step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-container font-label text-label-sm text-on-success-container';
-            s3.querySelector('.step-badge').className = 'step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary font-label text-label-sm text-on-primary';
-            updateAreaBadge();
           }
-          persist();
-        }
-
-        function updateLevelUI() {
-          const nivel = state.nivel;
-          document.getElementById('header-nivel-pill').textContent = nivel === 'ciclo_corto' ? 'Nivel: Ciclo Corto' : 'Nivel: IPU';
-          document.querySelectorAll('.level-toggle-btn').forEach((b) => {
-            const active = b.dataset.levelToggle === nivel;
-            b.className = active
-              ? 'level-toggle-btn rounded-full px-3 py-1 font-label text-label-sm bg-primary-light text-on-primary-light border border-primary'
-              : 'level-toggle-btn rounded-full px-3 py-1 font-label text-label-sm bg-surface-card text-text-secondary border border-border';
-          });
-          renderAreas();
-        }
-
-        document.querySelectorAll('.phase-tab').forEach((t) => {
-          t.addEventListener('click', () => setPhase(Number(t.dataset.phase)));
+          grid.appendChild(btn);
         });
-        document.getElementById('btn-ir-fase-2').addEventListener('click', () => setPhase(2));
-        document.getElementById('btn-volver-fase-1').addEventListener('click', () => setPhase(1));
-        document.querySelectorAll('.level-toggle-btn').forEach((b) => {
-          b.addEventListener('click', () => {
-            state.nivel = b.dataset.levelToggle;
-            persist();
-            updateLevelUI();
-          });
-        });
+      }
 
-        // Cargar preguntas.json al inicio
-        fetch('./data/preguntas.json')
-          .then((res) => res.json())
+      function renderMejoresAreas() {
+        const lista = document.getElementById('mejores-areas-lista');
+        lista.innerHTML = '';
+        fetch(`${API_BASE_URL}/api/areas`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nivel: state.nivel, perfil: [] })
+        })
+          .then((res) => {
+            if (!res.ok) throw new Error('Error al consultar áreas');
+            return res.json();
+          })
           .then((data) => {
-            window.PREGUNTAS_DATA = data;
-            renderPreguntas();
-            renderExpectativas();
+            (data.mejores || []).forEach((id) => {
+              const area = AREAS.find((a) => a.id === id);
+              if (!area) return;
+              const chip = document.createElement('span');
+              chip.className = 'inline-flex items-center gap-1.5 rounded-full bg-primary-light px-3.5 py-1.5 font-label text-label-md text-on-primary-light';
+              chip.innerHTML = `<span class="material-symbols-outlined text-body-sm" aria-hidden="true">${area.icono}</span>${area.nombre}`;
+              lista.appendChild(chip);
+            });
           })
           .catch(() => {
-            // Si no existe preguntas.json aún (subtarea 4.2 pendiente), se renderiza vacío
+            // Silencioso en vista previa sin backend
           });
+      }
 
-        document.getElementById('btn-ver-resultados').addEventListener('click', async () => {
-          const btn = document.getElementById('btn-ver-resultados');
-          btn.disabled = true;
-          const perfil = Object.entries(state.respuestas)
-            .filter(([, val]) => typeof val === 'number' && val >= 1 && val <= 5)
-            .map(([rasgo, valor]) => ({ rasgo, valor }));
-          // Verificar rasgos repetidos (defensa en cliente)
-          const rasgos = perfil.map((p) => p.rasgo);
-          if (new Set(rasgos).size !== rasgos.length) {
-            document.getElementById('api-error-text').textContent = API_ERROR_MESSAGES.rasgo_repetido;
+      function updateAreaBadge() {
+        const badge = document.getElementById('area-activa-badge');
+        const areaObj = AREAS.find((a) => a.id === state.areaSeleccionada) || AREAS[0];
+        badge.textContent = 'Área: ' + areaObj.nombre;
+        const noQuiz = AREAS_SIN_CUESTIONARIO.includes(state.areaSeleccionada);
+        document.getElementById('area-sin-cuestionario-aviso').classList.toggle('hidden', !noQuiz);
+        document.getElementById('preguntas-lista').classList.toggle('hidden', noQuiz);
+        renderPreguntas();
+        renderExpectativas();
+      }
+
+      function renderPreguntas() {
+        const container = document.getElementById('preguntas-lista');
+        container.innerHTML = '';
+        const area = state.areaSeleccionada;
+        const preguntas = (window.PREGUNTAS_DATA && window.PREGUNTAS_DATA[area]) || [];
+        if (preguntas.length === 0) return;
+        preguntas.forEach((preg, idx) => {
+          const currentVal = state.respuestas[preg.rasgo];
+          const numStr = String(idx + 1).padStart(2, '0');
+          const card = document.createElement('article');
+          card.className = 'rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-5';
+          const statusBadge = currentVal === null
+            ? '<span class="rounded-full bg-surface-muted px-3 py-1 font-label text-label-sm text-on-surface-muted">' + questionnaire.marcadoNoSe + '</span>'
+            : (currentVal >= 1 && currentVal <= 5
+              ? '<span class="rounded-full bg-primary-light px-3 py-1 font-label text-label-sm text-on-primary-light">' + questionnaire.valorPrefix + ' ' + currentVal + '</span>'
+              : '<span class="rounded-full border border-border px-3 py-1 font-label text-label-sm text-text-secondary">' + questionnaire.sinResponder + '</span>');
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-label text-label-sm text-primary">${questionnaire.preguntaPrefix} ${numStr}</span>
+              ${statusBadge}
+            </div>
+            <h2 class="font-headline text-headline-sm text-on-surface">${preg.texto}</h2>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="grid grid-cols-5 gap-2 flex-1" role="radiogroup" aria-label="Escala del 1 al 5 para ${preg.rasgo}">
+                ${[1, 2, 3, 4, 5].map((val) => {
+                  const active = currentVal === val;
+                  return `<button type="button" data-rasgo="${preg.rasgo}" data-val="${val}" aria-checked="${active}" role="radio" class="scale-btn min-h-[44px] rounded-md border font-label text-label-lg transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${active ? 'border-2 border-primary bg-primary text-on-primary' : 'border-border bg-surface text-on-surface hover:border-primary hover:bg-primary-light'}">${val}</button>`;
+                }).join('')}
+              </div>
+              <button type="button" data-rasgo="${preg.rasgo}" data-val="nose" aria-pressed="${currentVal === null}" class="nose-btn min-h-[44px] rounded-md border px-4 py-2 font-label text-label-md transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${currentVal === null ? 'border-2 border-primary-dark bg-surface-muted text-primary-dark' : 'border-dashed border-border-strong bg-surface-card text-text-secondary hover:bg-surface-muted'}">
+                ${questionnaire.noSe}
+              </button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+        container.querySelectorAll('.scale-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.respuestas[btn.dataset.rasgo] = Number(btn.dataset.val);
+            persist();
+            renderPreguntas();
+          });
+        });
+        container.querySelectorAll('.nose-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.respuestas[btn.dataset.rasgo] = null;
+            persist();
+            renderPreguntas();
+          });
+        });
+      }
+
+      function renderExpectativas() {
+        const lista = document.getElementById('expectativas-lista');
+        lista.innerHTML = '';
+        EXPECTATIVAS.forEach((exp) => {
+          const selected = state.expectativas.includes(exp.exp);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.exp = exp.exp;
+          btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+          btn.className = `exp-card text-left rounded-md border p-4 flex items-center justify-between gap-3 transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? 'border-2 border-primary bg-primary-light' : 'border-border bg-surface-card hover:border-primary hover:bg-primary-light'}`;
+          btn.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-headline-sm text-primary" aria-hidden="true">${exp.icono}</span>
+              <span class="font-label text-label-lg text-on-surface">${exp.texto}</span>
+            </div>
+            <span class="exp-check material-symbols-outlined text-title-md text-primary ${selected ? '' : 'hidden'}" aria-hidden="true">check_circle</span>
+          `;
+          btn.addEventListener('click', () => {
+            const idx = state.expectativas.indexOf(exp.exp);
+            const expError = document.getElementById('expectativas-error');
+            if (idx > -1) {
+              state.expectativas.splice(idx, 1);
+              expError.classList.add('hidden');
+              expError.classList.remove('flex');
+            } else {
+              if (state.expectativas.length >= 2) {
+                expError.classList.remove('hidden');
+                expError.classList.add('flex');
+                return;
+              }
+              state.expectativas.push(exp.exp);
+              expError.classList.add('hidden');
+              expError.classList.remove('flex');
+            }
+            persist();
+            renderExpectativas();
+          });
+          lista.appendChild(btn);
+        });
+      }
+
+      function setPhase(phaseNum) {
+        state.fase = phaseNum;
+        const f1 = document.getElementById('fase-1');
+        const f2 = document.getElementById('fase-2');
+        const s2 = document.getElementById('step-2-indicator');
+        const s3 = document.getElementById('step-3-indicator');
+        document.querySelectorAll('.phase-tab').forEach((tab) => {
+          const active = Number(tab.dataset.phase) === phaseNum;
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          tab.className = active
+            ? 'phase-tab rounded px-4 py-2 font-label text-label-md bg-primary text-on-primary transition-colors duration-state-change'
+            : 'phase-tab rounded px-4 py-2 font-label text-label-md text-text-secondary hover:text-on-surface transition-colors duration-state-change';
+        });
+        if (phaseNum === 1) {
+          f1.classList.remove('hidden'); f1.classList.add('flex');
+          f2.classList.add('hidden'); f2.classList.remove('flex');
+          s2.querySelector('.step-badge').className = 'step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary font-label text-label-sm text-on-primary';
+          s3.querySelector('.step-badge').className = 'step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted font-label text-label-sm text-on-surface-muted';
+        } else {
+          f1.classList.add('hidden'); f1.classList.remove('flex');
+          f2.classList.remove('hidden'); f2.classList.add('flex');
+          s2.querySelector('.step-badge').className = 'step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success-container font-label text-label-sm text-on-success-container';
+          s3.querySelector('.step-badge').className = 'step-badge inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary font-label text-label-sm text-on-primary';
+          updateAreaBadge();
+        }
+        persist();
+      }
+
+      function updateLevelUI() {
+        const nivel = state.nivel;
+        document.getElementById('header-nivel-pill').textContent = nivel === 'ciclo_corto' ? 'Nivel: Ciclo Corto' : 'Nivel: IPU';
+        document.querySelectorAll('.level-toggle-btn').forEach((b) => {
+          const active = b.dataset.levelToggle === nivel;
+          b.className = active
+            ? 'level-toggle-btn rounded-full px-3 py-1 font-label text-label-sm bg-primary-light text-on-primary-light border border-primary'
+            : 'level-toggle-btn rounded-full px-3 py-1 font-label text-label-sm bg-surface-card text-text-secondary border border-border';
+        });
+        renderAreas();
+      }
+
+      document.querySelectorAll('.phase-tab').forEach((t) => {
+        t.addEventListener('click', () => setPhase(Number(t.dataset.phase)));
+      });
+      document.getElementById('btn-ir-fase-2').addEventListener('click', () => setPhase(2));
+      document.getElementById('btn-volver-fase-1').addEventListener('click', () => setPhase(1));
+      document.querySelectorAll('.level-toggle-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.nivel = b.dataset.levelToggle;
+          persist();
+          updateLevelUI();
+        });
+      });
+
+      // Cargar preguntas.json al inicio
+      fetch('./data/preguntas.json')
+        .then((res) => res.json())
+        .then((data) => {
+          window.PREGUNTAS_DATA = data;
+          renderPreguntas();
+          renderExpectativas();
+        })
+        .catch(() => {
+          // Si no existe preguntas.json aún (subtarea 4.2 pendiente), se renderiza vacío
+        });
+
+      document.getElementById('btn-ver-resultados').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-ver-resultados');
+        btn.disabled = true;
+        const perfil = Object.entries(state.respuestas)
+          .filter(([, val]) => typeof val === 'number' && val >= 1 && val <= 5)
+          .map(([rasgo, valor]) => ({ rasgo, valor }));
+        // Verificar rasgos repetidos (defensa en cliente)
+        const rasgos = perfil.map((p) => p.rasgo);
+        if (new Set(rasgos).size !== rasgos.length) {
+          document.getElementById('api-error-text').textContent = API_ERROR_MESSAGES.rasgo_repetido;
+          document.getElementById('api-error-banner').classList.remove('hidden');
+          document.getElementById('api-error-banner').classList.add('flex');
+          btn.disabled = false;
+          return;
+        }
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/recomendar`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              nivel: state.nivel,
+              areas: [state.areaSeleccionada],
+              perfil,
+              expectativas: state.expectativas
+            })
+          });
+          if (res.status === 400) {
+            const err = await res.json();
+            const msg = API_ERROR_MESSAGES[err.codigo] || 'Verifica tus respuestas antes de continuar.';
+            document.getElementById('api-error-text').textContent = msg;
             document.getElementById('api-error-banner').classList.remove('hidden');
             document.getElementById('api-error-banner').classList.add('flex');
             btn.disabled = false;
             return;
           }
-          try {
-            const res = await fetch(`${API_BASE_URL}/api/recomendar`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                nivel: state.nivel,
-                areas: [state.areaSeleccionada],
-                perfil,
-                expectativas: state.expectativas
-              })
-            });
-            if (res.status === 400) {
-              const err = await res.json();
-              const msg = API_ERROR_MESSAGES[err.codigo] || 'Verifica tus respuestas antes de continuar.';
-              document.getElementById('api-error-text').textContent = msg;
-              document.getElementById('api-error-banner').classList.remove('hidden');
-              document.getElementById('api-error-banner').classList.add('flex');
-              btn.disabled = false;
-              return;
-            }
-            if (res.ok) {
-              const data = await res.json();
-              try { sessionStorage.setItem('brujula_resultados', JSON.stringify(data)); } catch (e) {}
-            }
-          } catch (e) {
-            // Backend no disponible en vista previa
+          if (res.ok) {
+            const data = await res.json();
+            try { sessionStorage.setItem('brujula_resultados', JSON.stringify(data)); } catch (e) {}
           }
-          window.location.href = '/resultados';
-        });
-
-        // Inicializar
-        const saved = readState();
-        if (saved && (saved.nivel === 'ipu' || saved.nivel === 'ciclo_corto')) {
-          state.nivel = saved.nivel;
-          if (saved.areaSeleccionada) state.areaSeleccionada = saved.areaSeleccionada;
-          if (saved.respuestas) state.respuestas = saved.respuestas;
-          if (saved.expectativas) state.expectativas = saved.expectativas;
-          if (saved.fase) state.fase = saved.fase;
+        } catch (e) {
+          // Backend no disponible en vista previa
         }
-        updateLevelUI();
-        renderMejoresAreas();
-        setPhase(state.fase || 1);
-      })();
-    </script>
-  </body>
-</html>
+        window.location.href = '/resultados';
+      });
+
+      // Inicializar
+      const saved = readState();
+      if (saved && (saved.nivel === 'ipu' || saved.nivel === 'ciclo_corto')) {
+        state.nivel = saved.nivel;
+        if (saved.areaSeleccionada) state.areaSeleccionada = saved.areaSeleccionada;
+        if (saved.respuestas) state.respuestas = saved.respuestas;
+        if (saved.expectativas) state.expectativas = saved.expectativas;
+        if (saved.fase) state.fase = saved.fase;
+      }
+      updateLevelUI();
+      renderMejoresAreas();
+      setPhase(state.fase || 1);
+    })();
+  </script>
+</Layout>

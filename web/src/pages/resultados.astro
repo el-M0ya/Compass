@@ -4,6 +4,11 @@
 // Astro + Tailwind vía CDN + JavaScript nativo
 // Consume POST /api/recomendar, /api/por-que-no, /api/afines
 // Estado en sessionStorage con try/catch (conforme Agents.md §6)
+// Textos externalizados mediante i18n
+import { getTranslations } from '../i18n/index.ts';
+const T = getTranslations();
+const results = T.results;
+const common = T.common;
 ---
 
 <!DOCTYPE html>
@@ -11,7 +16,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Resultados de orientación — Brújula</title>
+    <title>{results.title}</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script id="tailwind-config">
       globalThis.tailwind = globalThis.tailwind || {};
@@ -172,7 +177,7 @@
               href="/cuestionario"
               class="font-label text-label-md text-text-secondary transition-colors duration-state-change hover:text-primary-dark rounded px-2 py-1"
             >
-              Revisar respuestas
+              {common.reviewAnswers}
             </a>
             <a
               href="/"
@@ -181,7 +186,7 @@
               <span class="material-symbols-outlined text-body-md" aria-hidden="true"
                 >restart_alt</span
               >
-              <span>Reiniciar</span>
+              <span>{common.restart}</span>
             </a>
           </div>
         </div>
@@ -262,14 +267,13 @@
                 aria-hidden="true"
                 >school</span
               >
-              <span id="resultado-nivel-texto">Resultados para: IPU</span>
+              <span id="resultado-nivel-texto">{results.nivelTextoIpu}</span>
             </div>
             <h1 class="font-headline text-headline-lg text-primary-dark">
-              Estas son tus afinidades.
+              {results.h1}
             </h1>
             <p class="font-body text-body-md text-on-surface-muted">
-              A partir de tus respuestas, Brújula ha identificado las siguientes
-              carreras que podrían relacionarse con tus intereses y fortalezas.
+              {results.description}
             </p>
           </div>
 
@@ -282,14 +286,14 @@
               data-view="ranking"
               class="view-toggle rounded px-3 py-1.5 font-label text-label-sm bg-primary text-on-primary"
             >
-              Con recomendaciones
+              {results.viewRanking}
             </button>
             <button
               type="button"
               data-view="empty"
               class="view-toggle rounded px-3 py-1.5 font-label text-label-sm text-text-secondary hover:text-on-surface"
             >
-              Sin recomendaciones
+              {results.viewEmpty}
             </button>
           </div>
         </section>
@@ -304,7 +308,7 @@
           <!-- Mensaje de carga / error -->
           <div id="ranking-cargando" class="text-center py-10 hidden">
             <p class="font-body text-body-md text-text-secondary">
-              Cargando recomendaciones…
+              {results.cargando}
             </p>
           </div>
           <div
@@ -337,13 +341,10 @@
           </div>
           <div class="flex flex-col gap-2 max-w-prose">
             <h2 class="font-headline text-headline-md text-primary-dark">
-              No encontramos una recomendación clara.
+              {results.vacíoTitle}
             </h2>
             <p class="font-body text-body-md text-on-surface-muted">
-              Tus respuestas no han permitido identificar carreras con suficiente
-              afinidad según los criterios del sistema. Esto no significa que no
-              tengas opciones: puedes explorar los motivos y conocer otras
-              posibilidades.
+              {results.vacíoDesc}
             </p>
           </div>
           <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -351,13 +352,13 @@
               href="#por-que-no"
               class="inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-dark"
             >
-              <span>Consultar por qué no</span>
+              <span>{results.vacíoConsultar}</span>
             </a>
             <a
               href="/cuestionario"
               class="inline-flex items-center justify-center gap-2 rounded border border-border bg-surface-card px-5 py-3 font-label text-label-lg text-primary-dark transition-colors duration-state-change hover:bg-surface-muted"
             >
-              <span>Revisar mis respuestas</span>
+              <span>{results.vacíoRevisar}</span>
             </a>
           </div>
         </section>
@@ -369,11 +370,10 @@
         >
           <div class="flex flex-col gap-1.5 max-w-prose">
             <h2 class="font-headline text-headline-md text-primary-dark">
-              ¿Tenías otra carrera en mente?
+              {results.porQueNoTitle}
             </h2>
             <p class="font-body text-body-md text-text-secondary">
-              Descubre qué factores influyen para que una carrera no aparezca
-              entre tus recomendaciones.
+              {results.porQueNoDesc}
             </p>
           </div>
 
@@ -383,13 +383,13 @@
                 for="select-carrera-no"
                 class="font-label text-label-md text-on-surface"
               >
-                Selecciona una carrera del catálogo
+                {results.seleccionarCarrera}
               </label>
               <select
                 id="select-carrera-no"
                 class="w-full rounded-md border border-border bg-surface px-4 py-3 font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <option value="">-- Seleccionar carrera --</option>
+                <option value="">{results.seleccionarPlaceholder}</option>
               </select>
             </div>
             <button
@@ -402,7 +402,7 @@
                 aria-hidden="true"
                 >help_outline</span
               >
-              <span>¿Por qué no esta carrera?</span>
+              <span>{results.consultarPorQueNo}</span>
             </button>
           </div>
 
@@ -428,11 +428,10 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex flex-col gap-1.5 max-w-prose">
               <h2 class="font-headline text-headline-md text-primary-dark">
-                Explora también otros niveles
+                {results.explorarAfinesTitle}
               </h2>
               <p class="font-body text-body-md text-text-secondary">
-                Algunas carreras pueden tener una alternativa formativa afín en
-                otro nivel de estudio.
+                {results.explorarAfinesDesc}
               </p>
             </div>
             <button
@@ -445,7 +444,7 @@
                 aria-hidden="true"
                 >alt_route</span
               >
-              <span>Ver carreras afines</span>
+              <span>{results.btnVerAfines}</span>
             </button>
           </div>
 
@@ -460,38 +459,32 @@
       <footer class="border-t border-border bg-surface-card">
         <div class="mx-auto flex max-w-[1120px] flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-6 sm:px-6">
           <div class="flex items-center gap-2">
-            <span class="font-headline text-title-md text-primary-dark"
-              >Brújula</span
-            >
+            <span class="font-headline text-title-md text-primary-dark">{common.appName}</span>
             <span class="font-body text-body-sm text-text-secondary"
-              >· Sistema experto de orientación vocacional</span
+              >· {common.tagline}</span
             >
           </div>
           <p class="font-body text-body-sm text-text-secondary">
-            Brújula orienta tu exploración; la decisión final siempre es tuya.
+            {common.footerNote}
           </p>
         </div>
       </footer>
     </div>
+
+    <div style="display: none" data-translations={JSON.stringify({ results, common, errors: T.errors })}></div>
 
     <script>
       (function () {
         const API_BASE_URL = 'http://localhost:8080';
         const STORAGE_KEY = 'brujula_estado';
 
-        const API_ERROR_MESSAGES = {
-          fuera_de_rango: 'Uno de los valores ingresados está fuera de la escala permitida (1 a 5).',
-          no_numerico: 'Se detectó una respuesta con formato no válido.',
-          rasgo_desconocido: 'Uno de los rasgos enviados no es reconocido por el sistema.',
-          rasgo_repetido: 'Se detectó un rasgo duplicado en tu perfil.',
-          demasiadas_expectativas: 'Solo puedes seleccionar hasta dos expectativas.',
-          expectativa_desconocida: 'Una de las expectativas seleccionadas no es válida.'
-        };
+        const translations = JSON.parse(document.querySelector('[data-translations]').dataset.translations);
+        const API_ERROR_MESSAGES = translations.errors;
 
         const PQN_BADGE_BY_TIPO = {
-          vetada: { texto: 'Carrera vetada', clase: 'bg-error-container text-on-error-container' },
-          falta: { texto: 'Información insuficiente', clase: 'bg-warning-container text-on-warning-container' },
-          otro_nivel: { texto: 'Otro nivel de estudio', clase: 'bg-primary-light text-on-primary-light' }
+          vetada: { texto: translations.results.porQueNoBadgeVetada ?? 'Carrera vetada', clase: 'bg-error-container text-on-error-container' },
+          falta: { texto: translations.results.porQueNoBadgeFalta ?? 'Información insuficiente', clase: 'bg-warning-container text-on-warning-container' },
+          otro_nivel: { texto: translations.results.porQueNoBadgeOtroNivel ?? 'Otro nivel de estudio', clase: 'bg-primary-light text-on-primary-light' }
         };
 
         // --- Lectura y escritura segura de sessionStorage ---

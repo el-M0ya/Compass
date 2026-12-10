@@ -3,650 +3,469 @@
 // Reproduce fielmente el diseño de Google Stitch (pantalla: "Brújula — Inicio y Selección de Nivel")
 // Astro + Tailwind vía CDN (sin dependencias adicionales)
 // JavaScript nativo para interacciones y sessionStorage
+// Textos externalizados mediante i18n
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/layout/Header.astro';
+import Footer from '../components/layout/Footer.astro';
+import { getTranslations } from '../i18n/index.ts';
+const T = getTranslations();
+const home = T.home;
+const common = T.common;
 ---
 
-<!DOCTYPE html>
-<html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Brújula — Encuentra una dirección para tu futuro</title>
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script id="tailwind-config" data-stitch-original-src="6e10cb00b04d1812===../../tailwind.config.js">
-      /** @type {import('tailwindcss').Config} */
-      globalThis.tailwind = globalThis.tailwind || {};
-      globalThis.tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              primary: '#2563EB',
-              'on-primary': '#FFFFFF',
-              'primary-dark': '#173B70',
-              'on-primary-dark': '#FFFFFF',
-              'primary-light': '#EFF6FF',
-              'on-primary-light': '#173B70',
-              surface: '#F8FAFC',
-              'on-surface': '#172033',
-              'surface-card': '#FFFFFF',
-              'on-surface-card': '#172033',
-              'surface-muted': '#F1F5F9',
-              'on-surface-muted': '#475569',
-              'text-secondary': '#64748B',
-              border: '#E2E8F0',
-              'border-strong': '#CBD5E1',
-              success: '#16A34A',
-              'on-success': '#002109',
-              'success-container': '#DCFCE7',
-              'on-success-container': '#005320',
-              error: '#DC2626',
-              'on-error': '#FFFFFF',
-              'error-container': '#FEE2E2',
-              'on-error-container': '#93000B',
-              warning: '#D97706',
-              'on-warning': '#2F1500',
-              'warning-container': '#FEF3C7',
-              'on-warning-container': '#6E3900',
-            },
-            borderRadius: {
-              sm: '6px',
-              DEFAULT: '8px',
-              md: '12px',
-              lg: '16px',
-              xl: '20px',
-              full: '9999px',
-            },
-            spacing: {
-              'gutter-xs': '4px',
-              'gutter-sm': '8px',
-              'gutter-md': '16px',
-              'gutter-lg': '24px',
-              'gutter-xl': '32px',
-              section: '64px',
-              'page-margin': '24px',
-            },
-            fontFamily: {
-              display: ['"Manrope"', 'sans-serif'],
-              headline: ['"Manrope"', 'sans-serif'],
-              title: ['"Manrope"', 'sans-serif'],
-              body: ['"Inter"', 'sans-serif'],
-              label: ['"Inter"', 'sans-serif'],
-            },
-            fontSize: {
-              'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.02em', fontWeight: '700' }],
-              'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '700' }],
-              'headline-lg': ['30px', { lineHeight: '38px', letterSpacing: '-0.015em', fontWeight: '700' }],
-              'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.01em', fontWeight: '700' }],
-              'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '-0.005em', fontWeight: '600' }],
-              'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
-              'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
-              'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
-              'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
-              'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
-              'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.01em', fontWeight: '500' }],
-              'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
-            },
-            transitionDuration: {
-              'state-change': '150ms',
-              'surface-enter': '220ms',
-              'surface-exit': '150ms',
-            },
-            transitionDelay: {
-              'state-change': '0ms',
-              'surface-enter': '0ms',
-              'surface-exit': '0ms',
-            },
-            transitionTimingFunction: {
-              'state-change': 'ease-out',
-              'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
-              'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
-            },
-          },
-        },
-      };
-      if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
-    </script>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
-      rel="stylesheet"
-    />
-    <style>
-      .material-symbols-outlined {
-        display: inline-block;
-        width: 1em;
-        height: 1em;
-        line-height: 1 !important;
-        box-sizing: content-box;
-        overflow: hidden;
-        white-space: nowrap;
-        direction: ltr;
-        vertical-align: middle;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          transition-duration: 0.01ms !important;
-          animation-duration: 0.01ms !important;
-          scroll-behavior: auto !important;
-        }
-      }
-    </style>
-  </head>
-  <body class="bg-surface text-on-surface font-body antialiased">
-    <div class="min-h-screen flex flex-col">
-      <!-- Encabezado consistente -->
-      <header class="sticky top-0 z-30 border-b border-border bg-surface-card">
-        <div class="mx-auto flex max-w-[1120px] items-center justify-between px-4 py-4 sm:px-6">
-          <a
-            href="/"
-            class="inline-flex items-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded"
+<Layout title={home.title}>
+  <Header variant="home" />
+
+  <div style="display: none" data-translations={JSON.stringify({ home, common })}></div>
+
+  <!-- Contenido principal -->
+  <main class="flex-1">
+    <!-- Hero principal -->
+    <section
+      class="mx-auto max-w-[1120px] px-4 pt-12 pb-12 sm:px-6 lg:pt-20 lg:pb-16"
+    >
+      <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+        <div class="lg:col-span-7 flex flex-col items-start gap-6">
+          <h1
+            class="font-display text-display-lg-mobile sm:text-display-lg text-primary-dark text-balance"
           >
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 28 28"
-              fill="none"
-              aria-hidden="true"
-              class="shrink-0"
+            {home.h1}
+          </h1>
+          <p class="font-body text-body-lg text-on-surface-muted max-w-prose text-pretty">
+            {home.description}
+          </p>
+          <div class="pt-2">
+            <a
+              href="#seleccion-nivel"
+              class="inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3.5 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change ease-state-change hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <circle cx="14" cy="14" r="12.5" stroke="#173B70" stroke-width="1.75"></circle>
-              <path
-                d="M14 4.5V7M14 21V23.5M4.5 14H7M21 14H23.5"
-                stroke="#64748B"
+              <span>{home.startButton}</span>
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
+                >arrow_downward</span
+              >
+            </a>
+          </div>
+        </div>
+
+        <!-- Ilustración geométrica abstracta de orientación cardinal -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="w-full max-w-[380px] rounded-lg border border-border bg-surface-card p-8 shadow-sm">
+            <svg
+              viewBox="0 0 320 260"
+              fill="none"
+              class="w-full h-auto"
+              role="img"
+              aria-label="Ilustración geométrica de orientación académica y caminos de decisión"
+            >
+              <rect x="16" y="16" width="288" height="228" rx="12" fill="#F8FAFC"></rect>
+              <circle
+                cx="160"
+                cy="130"
+                r="84"
+                stroke="#E2E8F0"
                 stroke-width="1.5"
+                stroke-dasharray="4 4"
+              ></circle>
+              <circle cx="160" cy="130" r="56" stroke="#CBD5E1" stroke-width="1.5"></circle>
+              <circle
+                cx="160"
+                cy="130"
+                r="28"
+                fill="#EFF6FF"
+                stroke="#2563EB"
+                stroke-width="1.5"
+              ></circle>
+              <line
+                x1="160"
+                y1="30"
+                x2="160"
+                y2="230"
+                stroke="#E2E8F0"
+                stroke-width="1"
+              ></line>
+              <line
+                x1="60"
+                y1="130"
+                x2="260"
+                y2="130"
+                stroke="#E2E8F0"
+                stroke-width="1"
+              ></line>
+              <!-- Vectores de dirección -->
+              <path
+                d="M160 130 L216 74"
+                stroke="#2563EB"
+                stroke-width="2.5"
                 stroke-linecap="round"
               ></path>
-              <polygon points="14,7.5 16.5,14 14,12.5 11.5,14" fill="#2563EB"></polygon>
-              <polygon points="14,20.5 16.5,14 14,15.5 11.5,14" fill="#173B70"></polygon>
-              <circle cx="14" cy="14" r="1.25" fill="#FFFFFF"></circle>
+              <circle cx="216" cy="74" r="7" fill="#2563EB"></circle>
+              <circle
+                cx="216"
+                cy="74"
+                r="13"
+                stroke="#2563EB"
+                stroke-opacity="0.25"
+                stroke-width="2"
+              ></circle>
+              <path
+                d="M160 130 L106 86"
+                stroke="#173B70"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-dasharray="3 3"
+              ></path>
+              <circle cx="106" cy="86" r="5" fill="#173B70"></circle>
+              <path
+                d="M160 130 L204 182"
+                stroke="#64748B"
+                stroke-width="1.75"
+                stroke-linecap="round"
+              ></path>
+              <circle
+                cx="204"
+                cy="182"
+                r="5"
+                fill="#FFFFFF"
+                stroke="#64748B"
+                stroke-width="2"
+              ></circle>
+              <!-- Centro -->
+              <polygon
+                points="160,114 166,130 160,126 154,130"
+                fill="#2563EB"
+              ></polygon>
+              <polygon
+                points="160,146 166,130 160,134 154,130"
+                fill="#173B70"
+              ></polygon>
+              <circle cx="160" cy="130" r="3" fill="#FFFFFF"></circle>
             </svg>
-            <span class="font-headline text-headline-sm text-primary-dark">Brújula</span>
-          </a>
-          <nav aria-label="Navegación principal" class="flex items-center gap-4">
-            <a
-              href="#como-funciona"
-              class="font-label text-label-md text-text-secondary transition-colors duration-state-change hover:text-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded px-2 py-1"
-            >
-              <span>¿Cómo funciona?</span>
-            </a>
-          </nav>
+          </div>
         </div>
-      </header>
+      </div>
+    </section>
 
-      <!-- Contenido principal -->
-      <main class="flex-1">
-        <!-- Hero principal -->
-        <section
-          class="mx-auto max-w-[1120px] px-4 pt-12 pb-12 sm:px-6 lg:pt-20 lg:pb-16"
+    <!-- Selección del nivel de estudio -->
+    <section
+      id="seleccion-nivel"
+      class="mx-auto max-w-[1120px] px-4 py-12 sm:px-6 border-t border-border"
+    >
+      <div class="flex flex-col gap-3 mb-8 max-w-prose">
+        <h2 class="font-headline text-headline-lg text-primary-dark">
+          {home.chooseLevel}
+        </h2>
+        <p class="font-body text-body-md text-text-secondary">
+          {home.chooseLevelDesc}
+        </p>
+      </div>
+
+      <div
+        class="grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch"
+        role="radiogroup"
+        aria-label="Nivel de estudio"
+      >
+        <!-- Opción 1: IPU -->
+        <button
+          type="button"
+          role="radio"
+          aria-checked="false"
+          data-level="ipu"
+          class="level-card group text-left h-full rounded-lg border border-border bg-surface-card p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6 transition-colors duration-state-change ease-state-change hover:border-primary hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div class="lg:col-span-7 flex flex-col items-start gap-6">
-              <h1
-                class="font-display text-display-lg-mobile sm:text-display-lg text-primary-dark text-balance"
-              >
-                Encuentra una dirección para tu futuro.
-              </h1>
-              <p class="font-body text-body-lg text-on-surface-muted max-w-prose text-pretty">
-                Descubre qué carreras universitarias se relacionan mejor con tus
-                intereses, fortalezas y expectativas. Conoce las razones detrás de
-                cada recomendación y explora nuevas posibilidades.
-              </p>
-              <div class="pt-2">
-                <a
-                  href="#seleccion-nivel"
-                  class="inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3.5 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change ease-state-change hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  <span>Comenzar orientación</span>
-                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
-                    >arrow_downward</span
-                  >
-                </a>
-              </div>
-            </div>
-
-            <!-- Ilustración geométrica abstracta de orientación cardinal -->
-            <div class="lg:col-span-5 flex justify-center">
-              <div class="w-full max-w-[380px] rounded-lg border border-border bg-surface-card p-8 shadow-sm">
-                <svg
-                  viewBox="0 0 320 260"
-                  fill="none"
-                  class="w-full h-auto"
-                  role="img"
-                  aria-label="Ilustración geométrica de orientación académica y caminos de decisión"
-                >
-                  <rect x="16" y="16" width="288" height="228" rx="12" fill="#F8FAFC"></rect>
-                  <circle
-                    cx="160"
-                    cy="130"
-                    r="84"
-                    stroke="#E2E8F0"
-                    stroke-width="1.5"
-                    stroke-dasharray="4 4"
-                  ></circle>
-                  <circle cx="160" cy="130" r="56" stroke="#CBD5E1" stroke-width="1.5"></circle>
-                  <circle
-                    cx="160"
-                    cy="130"
-                    r="28"
-                    fill="#EFF6FF"
-                    stroke="#2563EB"
-                    stroke-width="1.5"
-                  ></circle>
-                  <line
-                    x1="160"
-                    y1="30"
-                    x2="160"
-                    y2="230"
-                    stroke="#E2E8F0"
-                    stroke-width="1"
-                  ></line>
-                  <line
-                    x1="60"
-                    y1="130"
-                    x2="260"
-                    y2="130"
-                    stroke="#E2E8F0"
-                    stroke-width="1"
-                  ></line>
-                  <!-- Vectores de dirección -->
-                  <path
-                    d="M160 130 L216 74"
-                    stroke="#2563EB"
-                    stroke-width="2.5"
-                    stroke-linecap="round"
-                  ></path>
-                  <circle cx="216" cy="74" r="7" fill="#2563EB"></circle>
-                  <circle
-                    cx="216"
-                    cy="74"
-                    r="13"
-                    stroke="#2563EB"
-                    stroke-opacity="0.25"
-                    stroke-width="2"
-                  ></circle>
-                  <path
-                    d="M160 130 L106 86"
-                    stroke="#173B70"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-dasharray="3 3"
-                  ></path>
-                  <circle cx="106" cy="86" r="5" fill="#173B70"></circle>
-                  <path
-                    d="M160 130 L204 182"
-                    stroke="#64748B"
-                    stroke-width="1.75"
-                    stroke-linecap="round"
-                  ></path>
-                  <circle
-                    cx="204"
-                    cy="182"
-                    r="5"
-                    fill="#FFFFFF"
-                    stroke="#64748B"
-                    stroke-width="2"
-                  ></circle>
-                  <!-- Centro -->
-                  <polygon
-                    points="160,114 166,130 160,126 154,130"
-                    fill="#2563EB"
-                  ></polygon>
-                  <polygon
-                    points="160,146 166,130 160,134 154,130"
-                    fill="#173B70"
-                  ></polygon>
-                  <circle cx="160" cy="130" r="3" fill="#FFFFFF"></circle>
-                </svg>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Selección del nivel de estudio -->
-        <section
-          id="seleccion-nivel"
-          class="mx-auto max-w-[1120px] px-4 py-12 sm:px-6 border-t border-border"
-        >
-          <div class="flex flex-col gap-3 mb-8 max-w-prose">
-            <h2 class="font-headline text-headline-lg text-primary-dark">
-              Elige tu nivel de estudio
-            </h2>
-            <p class="font-body text-body-md text-text-secondary">
-              Selecciona el nivel al que deseas orientar tus recomendaciones.
-              Podrás cambiarlo más adelante si lo necesitas.
-            </p>
-          </div>
-
-          <div
-            class="grid grid-cols-1 gap-6 md:grid-cols-2 items-stretch"
-            role="radiogroup"
-            aria-label="Nivel de estudio"
-          >
-            <!-- Opción 1: IPU -->
-            <button
-              type="button"
-              role="radio"
-              aria-checked="false"
-              data-level="ipu"
-              class="level-card group text-left h-full rounded-lg border border-border bg-surface-card p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6 transition-colors duration-state-change ease-state-change hover:border-primary hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <div class="flex flex-col gap-4">
-                <div class="flex items-start justify-between gap-4">
-                  <div class="inline-flex h-12 w-12 items-center justify-center rounded-md bg-primary-light text-primary">
-                    <span
-                      class="material-symbols-outlined text-headline-md"
-                      aria-hidden="true"
-                      >school</span
-                    >
-                  </div>
-                  <span
-                    class="level-check hidden items-center gap-1 rounded-full bg-primary px-3 py-1 font-label text-label-sm text-on-primary"
-                  >
-                    <span
-                      class="material-symbols-outlined text-body-sm"
-                      aria-hidden="true"
-                      >check</span
-                    >
-                    <span>Seleccionado</span>
-                  </span>
-                </div>
-                <div class="flex flex-col gap-2">
-                  <h3 class="font-headline text-headline-md text-on-surface">
-                    Nivel universitario (IPU)
-                  </h3>
-                  <p class="font-body text-body-md text-on-surface-muted">
-                    Explora las carreras universitarias correspondientes al ingreso
-                    desde el preuniversitario.
-                  </p>
-                </div>
-              </div>
-              <div class="flex items-center justify-between pt-4 border-t border-border">
+          <div class="flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-4">
+              <div class="inline-flex h-12 w-12 items-center justify-center rounded-md bg-primary-light text-primary">
                 <span
-                  class="inline-flex items-center rounded-full bg-surface-muted px-3 py-1 font-label text-label-md text-on-surface-muted"
+                  class="material-symbols-outlined text-headline-md"
+                  aria-hidden="true"
+                  >school</span
                 >
-                  90 carreras disponibles
-                </span>
-                <span
-                  class="font-label text-label-lg text-primary inline-flex items-center gap-1"
-                >
-                  Seleccionar IPU
-                  <span
-                    class="material-symbols-outlined text-body-md"
-                    aria-hidden="true"
-                    >chevron_right</span
-                  >
-                </span>
               </div>
-            </button>
-
-            <!-- Opción 2: Ciclo Corto -->
-            <button
-              type="button"
-              role="radio"
-              aria-checked="false"
-              data-level="ciclo_corto"
-              class="level-card group text-left h-full rounded-lg border border-border bg-surface-card p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6 transition-colors duration-state-change ease-state-change hover:border-primary hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <div class="flex flex-col gap-4">
-                <div class="flex items-start justify-between gap-4">
-                  <div class="inline-flex h-12 w-12 items-center justify-center rounded-md bg-primary-light text-primary">
-                    <span
-                      class="material-symbols-outlined text-headline-md"
-                      aria-hidden="true"
-                      >engineering</span
-                    >
-                  </div>
-                  <span
-                    class="level-check hidden items-center gap-1 rounded-full bg-primary px-3 py-1 font-label text-label-sm text-on-primary"
-                  >
-                    <span
-                      class="material-symbols-outlined text-body-sm"
-                      aria-hidden="true"
-                      >check</span
-                    >
-                    <span>Seleccionado</span>
-                  </span>
-                </div>
-                <div class="flex flex-col gap-2">
-                  <h3 class="font-headline text-headline-md text-on-surface">
-                    Técnico Superior (Ciclo Corto)
-                  </h3>
-                  <p class="font-body text-body-md text-on-surface-muted">
-                    Explora las opciones de formación de ciclo corto disponibles.
-                  </p>
-                </div>
-              </div>
-              <div class="flex items-center justify-between pt-4 border-t border-border">
-                <span
-                  class="inline-flex items-center rounded-full bg-surface-muted px-3 py-1 font-label text-label-md text-on-surface-muted"
-                >
-                  25 carreras disponibles
-                </span>
-                <span
-                  class="font-label text-label-lg text-primary inline-flex items-center gap-1"
-                >
-                  Seleccionar Ciclo Corto
-                  <span
-                    class="material-symbols-outlined text-body-md"
-                    aria-hidden="true"
-                    >chevron_right</span
-                  >
-                </span>
-              </div>
-            </button>
-          </div>
-
-          <!-- Barra de confirmación de nivel -->
-          <div
-            id="nivel-confirmacion"
-            class="mt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-lg border border-border bg-surface-card p-5"
-          >
-            <div class="flex items-center gap-3">
               <span
-                class="material-symbols-outlined text-headline-md text-primary"
-                aria-hidden="true"
-                >explore</span
+                class="level-check hidden items-center gap-1 rounded-full bg-primary px-3 py-1 font-label text-label-sm text-on-primary"
               >
-              <p
-                id="nivel-estado-texto"
-                class="font-body text-body-md text-text-secondary"
-              >
-                Selecciona uno de los dos niveles para continuar con la orientación.
+                <span
+                  class="material-symbols-outlined text-body-sm"
+                  aria-hidden="true"
+                  >check</span
+                >
+                <span>{common.seleccionado}</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <h3 class="font-headline text-headline-md text-on-surface">
+                {home.ipuTitle}
+              </h3>
+              <p class="font-body text-body-md text-on-surface-muted">
+                {home.ipuDesc}
               </p>
             </div>
-            <button
-              id="btn-iniciar-cuestionario"
-              type="button"
-              disabled
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change ease-state-change hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-on-surface-muted disabled:border disabled:border-border disabled:shadow-none"
-            >
-              <span>Continuar al cuestionario</span>
-              <span
-                class="material-symbols-outlined text-body-lg"
-                aria-hidden="true"
-                >arrow_forward</span
-              >
-            </button>
           </div>
-        </section>
-
-        <!-- ¿Cómo funciona Brújula? -->
-        <section
-          id="como-funciona"
-          class="mx-auto max-w-[1120px] px-4 py-12 sm:px-6 border-t border-border"
-        >
-          <div class="mb-8">
-            <h2 class="font-headline text-headline-lg text-primary-dark">
-              ¿Cómo funciona Brújula?
-            </h2>
-          </div>
-
-          <div class="grid grid-cols-1 gap-6 md:grid-cols-3 items-stretch">
-            <article
-              class="h-full rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-3"
-            >
-              <div class="inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary-light text-primary">
-                <span
-                  class="material-symbols-outlined text-headline-sm"
-                  aria-hidden="true"
-                  >psychology</span
-                >
-              </div>
-              <h3 class="font-headline text-headline-sm text-on-surface">Conócete</h3>
-              <p class="font-body text-body-md text-on-surface-muted">
-                Responde preguntas sobre tus intereses y aptitudes.
-              </p>
-            </article>
-
-            <article
-              class="h-full rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-3"
-            >
-              <div class="inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary-light text-primary">
-                <span
-                  class="material-symbols-outlined text-headline-sm"
-                  aria-hidden="true"
-                  >travel_explore</span
-                >
-              </div>
-              <h3 class="font-headline text-headline-sm text-on-surface">Explora</h3>
-              <p class="font-body text-body-md text-on-surface-muted">
-                El sistema analiza tu perfil y encuentra afinidades.
-              </p>
-            </article>
-
-            <article
-              class="h-full rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-3"
-            >
-              <div class="inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary-light text-primary">
-                <span
-                  class="material-symbols-outlined text-headline-sm"
-                  aria-hidden="true"
-                  >lightbulb</span
-                >
-              </div>
-              <h3 class="font-headline text-headline-sm text-on-surface">Comprende</h3>
-              <p class="font-body text-body-md text-on-surface-muted">
-                Descubre las carreras recomendadas y por qué se ajustan a ti.
-              </p>
-            </article>
-          </div>
-
-          <!-- Nota discreta -->
-          <div class="mt-8 rounded-md border border-border bg-surface-card px-5 py-4 flex items-start gap-3">
+          <div class="flex items-center justify-between pt-4 border-t border-border">
             <span
-              class="material-symbols-outlined text-title-md text-text-secondary shrink-0 mt-0.5"
-              aria-hidden="true"
-              >info</span
+              class="inline-flex items-center rounded-full bg-surface-muted px-3 py-1 font-label text-label-md text-on-surface-muted"
             >
-            <p class="font-body text-body-sm text-text-secondary">
-              Brújula es una herramienta de orientación vocacional. Sus resultados
-              no sustituyen tu criterio personal ni determinan qué carrera debes
-              estudiar.
-            </p>
+              {home.ipuCount}
+            </span>
+            <span
+              class="font-label text-label-lg text-primary inline-flex items-center gap-1"
+            >
+              {home.ipuButton}
+              <span
+                class="material-symbols-outlined text-body-md"
+                aria-hidden="true"
+                >chevron_right</span
+              >
+            </span>
           </div>
-        </section>
-      </main>
+        </button>
 
-      <!-- Footer discreto consistente -->
-      <footer class="border-t border-border bg-surface-card">
-        <div class="mx-auto flex max-w-[1120px] flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-4 py-6 sm:px-6">
-          <div class="flex items-center gap-2">
-            <span class="font-headline text-title-md text-primary-dark">Brújula</span>
-            <span class="font-body text-body-sm text-text-secondary"
-              >· Sistema experto de orientación vocacional</span
-            >
+        <!-- Opción 2: Ciclo Corto -->
+        <button
+          type="button"
+          role="radio"
+          aria-checked="false"
+          data-level="ciclo_corto"
+          class="level-card group text-left h-full rounded-lg border border-border bg-surface-card p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-6 transition-colors duration-state-change ease-state-change hover:border-primary hover:bg-primary-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <div class="flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-4">
+              <div class="inline-flex h-12 w-12 items-center justify-center rounded-md bg-primary-light text-primary">
+                <span
+                  class="material-symbols-outlined text-headline-md"
+                  aria-hidden="true"
+                  >engineering</span
+                >
+              </div>
+              <span
+                class="level-check hidden items-center gap-1 rounded-full bg-primary px-3 py-1 font-label text-label-sm text-on-primary"
+              >
+                <span
+                  class="material-symbols-outlined text-body-sm"
+                  aria-hidden="true"
+                  >check</span
+                >
+                <span>{common.seleccionado}</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <h3 class="font-headline text-headline-md text-on-surface">
+                {home.cicloCortoTitle}
+              </h3>
+              <p class="font-body text-body-md text-on-surface-muted">
+                {home.cicloCortoDesc}
+              </p>
+            </div>
           </div>
-          <p class="font-body text-body-sm text-text-secondary">
-            Catálogo de 115 carreras de educación superior en La Habana.
+          <div class="flex items-center justify-between pt-4 border-t border-border">
+            <span
+              class="inline-flex items-center rounded-full bg-surface-muted px-3 py-1 font-label text-label-md text-on-surface-muted"
+            >
+              {home.cicloCortoCount}
+            </span>
+            <span
+              class="font-label text-label-lg text-primary inline-flex items-center gap-1"
+            >
+              {home.cicloCortoButton}
+              <span
+                class="material-symbols-outlined text-body-md"
+                aria-hidden="true"
+                >chevron_right</span
+              >
+            </span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Barra de confirmación de nivel -->
+      <div
+        id="nivel-confirmacion"
+        class="mt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-lg border border-border bg-surface-card p-5"
+      >
+        <div class="flex items-center gap-3">
+          <span
+            class="material-symbols-outlined text-headline-md text-primary"
+            aria-hidden="true"
+            >explore</span
+          >
+          <p
+            id="nivel-estado-texto"
+            class="font-body text-body-md text-text-secondary"
+          >
+            {common.seleccionarNivel}
           </p>
         </div>
-      </footer>
-    </div>
+        <button
+          id="btn-iniciar-cuestionario"
+          type="button"
+          disabled
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded bg-primary px-6 py-3 font-label text-label-lg text-on-primary shadow-sm transition-colors duration-state-change ease-state-change hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-on-surface-muted disabled:border disabled:border-border disabled:shadow-none"
+        >
+          <span>{common.continueToQuestionnaire}</span>
+          <span
+            class="material-symbols-outlined text-body-lg"
+            aria-hidden="true"
+            >arrow_forward</span
+          >
+        </button>
+      </div>
+    </section>
 
-    <script>
-      (function () {
-        const STORAGE_KEY = 'brujula_estado';
-        let selectedLevel = null;
+    <!-- ¿Cómo funciona Brújula? -->
+    <section
+      id="como-funciona"
+      class="mx-auto max-w-[1120px] px-4 py-12 sm:px-6 border-t border-border"
+    >
+      <div class="mb-8">
+        <h2 class="font-headline text-headline-lg text-primary-dark">
+          {home.comoFuncionaTitle}
+        </h2>
+      </div>
 
-        function readState() {
-          try {
-            const raw = sessionStorage.getItem(STORAGE_KEY);
-            return raw ? JSON.parse(raw) : {};
-          } catch (e) {
-            return {};
-          }
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-3 items-stretch">
+        <article
+          class="h-full rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-3"
+        >
+          <div class="inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary-light text-primary">
+            <span
+              class="material-symbols-outlined text-headline-sm"
+              aria-hidden="true"
+              >psychology</span
+            >
+          </div>
+          <h3 class="font-headline text-headline-sm text-on-surface">{home.conoceteTitle}</h3>
+          <p class="font-body text-body-md text-on-surface-muted">
+            {home.conoceteDesc}
+          </p>
+        </article>
+
+        <article
+          class="h-full rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-3"
+        >
+          <div class="inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary-light text-primary">
+            <span
+              class="material-symbols-outlined text-headline-sm"
+              aria-hidden="true"
+              >travel_explore</span
+            >
+          </div>
+          <h3 class="font-headline text-headline-sm text-on-surface">{home.exploraTitle}</h3>
+          <p class="font-body text-body-md text-on-surface-muted">
+            {home.exploraDesc}
+          </p>
+        </article>
+
+        <article
+          class="h-full rounded-lg border border-border bg-surface-card p-6 shadow-sm flex flex-col gap-3"
+        >
+          <div class="inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary-light text-primary">
+            <span
+              class="material-symbols-outlined text-headline-sm"
+              aria-hidden="true"
+              >lightbulb</span
+            >
+          </div>
+          <h3 class="font-headline text-headline-sm text-on-surface">{home.comprendeTitle}</h3>
+          <p class="font-body text-body-md text-on-surface-muted">
+            {home.comprendeDesc}
+          </p>
+        </article>
+      </div>
+
+      <!-- Nota discreta -->
+      <div class="mt-8 rounded-md border border-border bg-surface-card px-5 py-4 flex items-start gap-3">
+        <span
+          class="material-symbols-outlined text-title-md text-text-secondary shrink-0 mt-0.5"
+          aria-hidden="true"
+          >info</span
+        >
+        <p class="font-body text-body-sm text-text-secondary">
+          {home.disclaimer}
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <Footer textoPie={common.catalog} />
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'brujula_estado';
+      let selectedLevel = null;
+
+      function readState() {
+        try {
+          const raw = sessionStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
         }
+      }
 
-        function writeState(patch) {
-          try {
-            const current = readState();
-            sessionStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify({ ...current, ...patch })
-            );
-          } catch (e) {}
-        }
+      function writeState(patch) {
+        try {
+          const current = readState();
+          sessionStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ ...current, ...patch })
+          );
+        } catch (e) {}
+      }
 
-        const cards = document.querySelectorAll('.level-card');
-        const statusText = document.getElementById('nivel-estado-texto');
-        const startBtn = document.getElementById('btn-iniciar-cuestionario');
+      const translations = JSON.parse(document.querySelector('[data-translations]').dataset.translations);
+      const cards = document.querySelectorAll('.level-card');
+      const statusText = document.getElementById('nivel-estado-texto');
+      const startBtn = document.getElementById('btn-iniciar-cuestionario');
 
-        function updateSelection(level) {
-          selectedLevel = level;
-          cards.forEach((card) => {
-            const isMatch = card.dataset.level === level;
-            card.setAttribute('aria-checked', isMatch ? 'true' : 'false');
-            const badge = card.querySelector('.level-check');
-            if (isMatch) {
-              card.classList.remove('border-border', 'bg-surface-card');
-              card.classList.add('border-2', 'border-primary', 'bg-primary-light');
-              badge.classList.remove('hidden');
-              badge.classList.add('inline-flex');
-            } else {
-              card.classList.remove('border-2', 'border-primary', 'bg-primary-light');
-              card.classList.add('border-border', 'bg-surface-card');
-              badge.classList.add('hidden');
-              badge.classList.remove('inline-flex');
-            }
-          });
-
-          if (level === 'ipu') {
-            statusText.textContent =
-              'Nivel seleccionado: Nivel universitario (IPU) — 90 carreras disponibles.';
-            statusText.classList.remove('text-text-secondary');
-            statusText.classList.add('text-on-surface');
-            startBtn.disabled = false;
-          } else if (level === 'ciclo_corto') {
-            statusText.textContent =
-              'Nivel seleccionado: Técnico Superior (Ciclo Corto) — 25 carreras disponibles.';
-            statusText.classList.remove('text-text-secondary');
-            statusText.classList.add('text-on-surface');
-            startBtn.disabled = false;
-          }
-
-          writeState({ nivel: level });
-        }
-
+      function updateSelection(level) {
+        selectedLevel = level;
         cards.forEach((card) => {
-          card.addEventListener('click', () => updateSelection(card.dataset.level));
+          const isMatch = card.dataset.level === level;
+          card.setAttribute('aria-checked', isMatch ? 'true' : 'false');
+          const badge = card.querySelector('.level-check');
+          if (isMatch) {
+            card.classList.remove('border-border', 'bg-surface-card');
+            card.classList.add('border-2', 'border-primary', 'bg-primary-light');
+            badge.classList.remove('hidden');
+            badge.classList.add('inline-flex');
+          } else {
+            card.classList.remove('border-2', 'border-primary', 'bg-primary-light');
+            card.classList.add('border-border', 'bg-surface-card');
+            badge.classList.add('hidden');
+            badge.classList.remove('inline-flex');
+          }
         });
 
-        startBtn.addEventListener('click', () => {
-          if (!selectedLevel) return;
-          writeState({ nivel: selectedLevel });
-          window.location.href = '/cuestionario';
-        });
-
-        const saved = readState();
-        if (saved && (saved.nivel === 'ipu' || saved.nivel === 'ciclo_corto')) {
-          updateSelection(saved.nivel);
+        const textosCommon = translations.common;
+        if (level === 'ipu') {
+          statusText.textContent = textosCommon.nivelSeleccionadoIpu;
+          statusText.classList.remove('text-text-secondary');
+          statusText.classList.add('text-on-surface');
+          startBtn.disabled = false;
+        } else if (level === 'ciclo_corto') {
+          statusText.textContent = textosCommon.nivelSeleccionadoCicloCorto;
+          statusText.classList.remove('text-text-secondary');
+          statusText.classList.add('text-on-surface');
+          startBtn.disabled = false;
         }
-      })();
-    </script>
-  </body>
-</html>
+
+        writeState({ nivel: level });
+      }
+
+      cards.forEach((card) => {
+        card.addEventListener('click', () => updateSelection(card.dataset.level));
+      });
+
+      startBtn.addEventListener('click', () => {
+        if (!selectedLevel) return;
+        writeState({ nivel: selectedLevel });
+        window.location.href = '/cuestionario';
+      });
+
+      const saved = readState();
+      if (saved && (saved.nivel === 'ipu' || saved.nivel === 'ciclo_corto')) {
+        updateSelection(saved.nivel);
+      }
+    })();
+  </script>
+</Layout>
